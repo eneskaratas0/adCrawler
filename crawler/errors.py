@@ -17,4 +17,8 @@ class ParseError(CrawlerError):
 
 
 class StorageError(CrawlerError):
-    """JSON dosyası okunamadı, bozuk, veya yazılamadı."""
+    """Veritabanı açılamadı, yükseltilemedi, okunamadı veya yazılamadı."""
+
+
+class CrawlInProgressError(CrawlerError):
+    """Aynı kaynak için başka bir çalıştırma (cron veya web) hâlâ sürüyor."""

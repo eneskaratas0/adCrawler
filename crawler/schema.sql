@@ -25,7 +25,7 @@ CREATE INDEX IF NOT EXISTS idx_advisories_source    ON advisories(source_id);
 CREATE INDEX IF NOT EXISTS idx_advisories_published ON advisories(published_at DESC);
 CREATE INDEX IF NOT EXISTS idx_advisories_code      ON advisories(advisory_code);
 
--- CVE ilişkisi: şu an boş kalır, advisory detay sayfaları parse edilince doldurulacak.
+-- CVE ilişkisi: advisory başlık ve özetlerinden çıkarılan CVE'ler (çoka-çok).
 CREATE TABLE IF NOT EXISTS cves (
     id     INTEGER PRIMARY KEY,
     cve_id TEXT NOT NULL UNIQUE                -- 'CVE-2026-1234'
@@ -53,3 +53,48 @@ CREATE TABLE IF NOT EXISTS crawl_runs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_crawl_runs_source ON crawl_runs(source_id, started_at DESC);
+
+-- Tam metin arama (web arayüzü). External-content: metin advisories'te kalır, FTS yalnızca
+-- indeksi tutar; tetikleyiciler senkron tutar. migrations.FTS_STATEMENTS ile aynı olmalı.
+-- remove_diacritics: 'securite' araması CERT-FR'ın 'sécurité'sini bulur.
+CREATE VIRTUAL TABLE IF NOT EXISTS advisories_fts USING fts5(
+    title, summary,
+    content = 'advisories', content_rowid = 'id',
+    tokenize = 'unicode61 remove_diacritics 2'
+);
+
+CREATE TRIGGER IF NOT EXISTS advisories_fts_ai AFTER INSERT ON advisories BEGIN
+    INSERT INTO advisories_fts (rowid, title, summary)
+    VALUES (new.id, new.title, new.summary);
+END;
+
+CREATE TRIGGER IF NOT EXISTS advisories_fts_ad AFTER DELETE ON advisories BEGIN
+    INSERT INTO advisories_fts (advisories_fts, rowid, title, summary)
+    VALUES ('delete', old.id, old.title, old.summary);
+END;
+
+-- Upsert her çalıştırmada title/summary'yi SET eder; WHEN, değişmeyen satırda indeksi
+-- yeniden yazmayı önler (MSRC'de ~4800 satır).
+CREATE TRIGGER IF NOT EXISTS advisories_fts_au AFTER UPDATE OF title, summary ON advisories
+WHEN old.title IS NOT new.title OR old.summary IS NOT new.summary BEGIN
+    INSERT INTO advisories_fts (advisories_fts, rowid, title, summary)
+    VALUES ('delete', old.id, old.title, old.summary);
+    INSERT INTO advisories_fts (rowid, title, summary)
+    VALUES (new.id, new.title, new.summary);
+END;
+
+-- Web arayüzü girişi için passkey (WebAuthn) anahtarları. Tek kullanıcı; yalnızca açık anahtar
+-- saklanır. rp_id alan adına bağlıdır: sunucuya geçişte anahtarlar yeniden kaydedilir.
+-- migrations.PASSKEY_TABLE ile aynı olmalı.
+CREATE TABLE IF NOT EXISTS passkey_credentials (
+    id            INTEGER PRIMARY KEY,
+    credential_id BLOB NOT NULL UNIQUE,          -- authenticator'ın verdiği kimlik
+    public_key    BLOB NOT NULL,                 -- COSE biçiminde açık anahtar
+    sign_count    INTEGER NOT NULL DEFAULT 0,    -- klonlanmış anahtar tespiti için
+    user_handle   BLOB NOT NULL,                 -- kayıtta verilen WebAuthn user.id
+    rp_id         TEXT NOT NULL,                 -- 'localhost', ileride sunucu alan adı
+    transports    TEXT,                          -- JSON: ["usb", "internal"]
+    label         TEXT NOT NULL,                 -- 'Windows Hello', 'YubiKey'
+    created_at    TEXT NOT NULL,
+    last_used_at  TEXT
+);

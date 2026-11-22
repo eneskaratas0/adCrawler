@@ -49,10 +49,82 @@ def _allow_interrupted_status(conn: sqlite3.Connection) -> None:
     )
 
 
+# schema.sql'deki FTS bloğuyla birebir aynı olmalı. Her biri tek ifade: executescript
+# örtük COMMIT yaptığı için migrasyonun tek işlem olmasını bozardı.
+FTS_STATEMENTS = [
+    """
+    CREATE VIRTUAL TABLE IF NOT EXISTS advisories_fts USING fts5(
+        title, summary,
+        content = 'advisories', content_rowid = 'id',
+        tokenize = 'unicode61 remove_diacritics 2'
+    )
+    """,
+    """
+    CREATE TRIGGER IF NOT EXISTS advisories_fts_ai AFTER INSERT ON advisories BEGIN
+        INSERT INTO advisories_fts (rowid, title, summary)
+        VALUES (new.id, new.title, new.summary);
+    END
+    """,
+    """
+    CREATE TRIGGER IF NOT EXISTS advisories_fts_ad AFTER DELETE ON advisories BEGIN
+        INSERT INTO advisories_fts (advisories_fts, rowid, title, summary)
+        VALUES ('delete', old.id, old.title, old.summary);
+    END
+    """,
+    """
+    CREATE TRIGGER IF NOT EXISTS advisories_fts_au AFTER UPDATE OF title, summary ON advisories
+    WHEN old.title IS NOT new.title OR old.summary IS NOT new.summary BEGIN
+        INSERT INTO advisories_fts (advisories_fts, rowid, title, summary)
+        VALUES ('delete', old.id, old.title, old.summary);
+        INSERT INTO advisories_fts (rowid, title, summary)
+        VALUES (new.id, new.title, new.summary);
+    END
+    """,
+]
+
+
+def _add_fulltext_search(conn: sqlite3.Connection) -> None:
+    """advisories.title + summary için FTS5 tam metin indeksi (web arayüzündeki arama).
+
+    External-content tablo: metin advisories'te kalır, FTS yalnızca indeksi tutar ve
+    tetikleyicilerle senkron kalır. Mevcut kayıtlar 'rebuild' ile indekslenir.
+    """
+    for statement in FTS_STATEMENTS:
+        conn.execute(statement)
+    conn.execute("INSERT INTO advisories_fts (advisories_fts) VALUES ('rebuild')")
+
+
+def _add_passkey_credentials(conn: sqlite3.Connection) -> None:
+    """Web arayüzündeki passkey (WebAuthn) girişi için kayıtlı anahtarlar.
+
+    Yalnızca açık anahtar saklanır; özel anahtar cihazdan/güvenlik anahtarından çıkmaz.
+    """
+    conn.execute(PASSKEY_TABLE)
+
+
+# schema.sql'deki passkey_credentials tanımıyla birebir aynı olmalı.
+PASSKEY_TABLE = """
+CREATE TABLE IF NOT EXISTS passkey_credentials (
+    id            INTEGER PRIMARY KEY,
+    credential_id BLOB NOT NULL UNIQUE,
+    public_key    BLOB NOT NULL,
+    sign_count    INTEGER NOT NULL DEFAULT 0,
+    user_handle   BLOB NOT NULL,
+    rp_id         TEXT NOT NULL,
+    transports    TEXT,
+    label         TEXT NOT NULL,
+    created_at    TEXT NOT NULL,
+    last_used_at  TEXT
+)
+"""
+
+
 # Sıra önemli: indeks = uygulanacak user_version. Asla araya ekleme yapma.
 MIGRATIONS = [
     _add_summary_column,
     _allow_interrupted_status,
+    _add_fulltext_search,
+    _add_passkey_credentials,
 ]
 
 

@@ -1,6 +1,9 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from crawler import db
+from crawler.errors import CrawlInProgressError
 
 
 @pytest.fixture
@@ -155,3 +158,78 @@ class TestCrawlRuns:
         row = conn.execute("SELECT * FROM crawl_runs WHERE id = ?", (run_id,)).fetchone()
         assert row["status"] == "running"
         assert row["finished_at"] is None
+
+
+def insert_running(conn, source_id, age):
+    started = (datetime.now(UTC) - age).isoformat()
+    with conn:
+        cursor = conn.execute(
+            "INSERT INTO crawl_runs (source_id, started_at, status) VALUES (?, ?, 'running')",
+            (source_id, started),
+        )
+    return cursor.lastrowid
+
+
+def status_of(conn, run_id):
+    return conn.execute("SELECT status FROM crawl_runs WHERE id = ?", (run_id,)).fetchone()[0]
+
+
+class TestConcurrentRuns:
+    """Cron ve web'den başlatılan crawl'lar aynı veritabanını paylaşır."""
+
+    def test_ayni_kaynakta_ikinci_calistirma_reddedilir(self, conn, source_id):
+        db.start_run(conn, source_id)
+
+        with pytest.raises(CrawlInProgressError):
+            db.start_run(conn, source_id)
+
+        assert conn.execute("SELECT COUNT(*) FROM crawl_runs").fetchone()[0] == 1
+
+    def test_baska_surecin_calistirmasi_da_gorulur(self, tmp_path, source_id, conn):
+        # conn fixture'ı ile aynı dosyaya ikinci bir bağlantı = ikinci bir süreç.
+        db.start_run(conn, source_id)
+        other = db.connect(tmp_path / "test.db")
+        try:
+            with pytest.raises(CrawlInProgressError):
+                db.start_run(other, source_id)
+        finally:
+            other.close()
+
+    def test_farkli_kaynak_engellenmez(self, conn, source_id):
+        other_id = db.get_or_create_source(conn, "diger", "Diğer", "https://other.example")
+        db.start_run(conn, source_id)
+
+        db.start_run(conn, other_id)
+
+    def test_biten_calistirmadan_sonra_yeniden_baslar(self, conn, source_id):
+        run_id = db.start_run(conn, source_id)
+        db.finish_run(conn, run_id, "success", new_count=0)
+
+        db.start_run(conn, source_id)
+
+    def test_eski_asili_calistirma_engel_olmaz(self, conn, source_id):
+        insert_running(conn, source_id, age=db.STALE_RUN_AGE + timedelta(minutes=1))
+
+        db.start_run(conn, source_id)
+
+    def test_reddedilince_islem_acik_kalmaz(self, conn, source_id):
+        db.start_run(conn, source_id)
+        with pytest.raises(CrawlInProgressError):
+            db.start_run(conn, source_id)
+
+        assert not conn.in_transaction
+
+
+class TestCloseStaleRuns:
+    def test_eski_calistirma_kapatilir(self, conn, source_id):
+        run_id = insert_running(conn, source_id, age=db.STALE_RUN_AGE + timedelta(minutes=1))
+
+        assert db.close_stale_runs(conn) == 1
+        assert status_of(conn, run_id) == "interrupted"
+
+    def test_suren_calistirmaya_dokunulmaz(self, conn, source_id):
+        # Risk: cron açılışta web'den başlatılmış, hâlâ süren crawl'ı öldürülmüş sanıyordu.
+        run_id = insert_running(conn, source_id, age=timedelta(seconds=5))
+
+        assert db.close_stale_runs(conn) == 0
+        assert status_of(conn, run_id) == "running"

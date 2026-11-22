@@ -47,8 +47,12 @@ Optional: if `ADVCRAWLER_CONTACT` is set, a contact address is added to the User
 | `advisories` | Advisory records; `link` is unique (the dedupe key), `first_seen`/`last_seen` are tracked |
 | `cves` + `advisory_cves` | CVEs extracted from advisory titles and summaries (many-to-many) |
 | `crawl_runs` | One row per run: status, new record count, error message |
+| `advisories_fts` | FTS5 full-text index over title + summary; kept in sync by triggers, accent-insensitive |
+| `passkey_credentials` | Passkey (WebAuthn) public keys for signing in to the web UI |
 
 Full DDL: [`crawler/schema.sql`](crawler/schema.sql). Schema changes ship as `PRAGMA user_version` migrations ([`crawler/migrations.py`](crawler/migrations.py)) — existing databases are upgraded automatically.
+
+The database opens in WAL mode, so cron and the web API can share the file without blocking each other. Only one run per source is allowed at a time; a second one is skipped with `CrawlInProgressError`. A `running` row older than 30 minutes is treated as interrupted.
 
 ## Roadmap
 

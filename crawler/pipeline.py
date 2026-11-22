@@ -27,6 +27,7 @@ def run_source(conn: sqlite3.Connection, source: Source) -> tuple[int, int]:
 
     Hata durumunda `crawl_runs`'a kaydeder ve `CrawlerError`'ı yeniden yükseltir —
     çağıran tarafın (CLI) diğer kaynaklara devam edip etmeyeceğine karar vermesi için.
+    Kaynak için başka bir çalıştırma sürüyorsa hiçbir şey yazmadan `CrawlInProgressError`.
     """
     source_id = db.get_or_create_source(conn, source.slug, source.name, source.feed_url)
     run_id = db.start_run(conn, source_id)

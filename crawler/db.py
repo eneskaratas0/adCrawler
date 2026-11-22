@@ -2,28 +2,43 @@
 
 import logging
 import sqlite3
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from crawler import migrations
-from crawler.errors import StorageError
+from crawler.errors import CrawlInProgressError, StorageError
 
 logger = logging.getLogger(__name__)
 
 SCHEMA_PATH = Path(__file__).parent / "schema.sql"
+
+# Cron ve web API aynı dosyaya yazar; kilit bu süre boyunca beklenir, sonra hata verilir.
+BUSY_TIMEOUT_SECONDS = 10.0
+
+# Bundan uzun süren 'running' bir çalıştırmanın süreci öldürülmüş sayılır. En uzun gerçek
+# çalıştırma (MSRC, ~4800 item) ~20 sn sürüyor; eşik bunun çok üstünde tutuldu.
+STALE_RUN_AGE = timedelta(minutes=30)
 
 
 def now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _cutoff_iso(age: timedelta) -> str:
+    # started_at hep now_iso() ile (UTC, aynı biçim) yazıldığından metin karşılaştırması güvenli.
+    return (datetime.now(UTC) - age).isoformat()
+
+
 def connect(path: Path) -> sqlite3.Connection:
     """Veritabanını açar, şemayı kurar/yükseltir ve bağlantıyı döner."""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(path)
+        conn = sqlite3.connect(path, timeout=BUSY_TIMEOUT_SECONDS)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
+        # WAL: okuyucular (API) yazarı (crawler), yazar da okuyucuları bloklamaz.
+        # Dosyaya kalıcı yazılır; her bağlantıda tekrar etmek zararsız.
+        conn.execute("PRAGMA journal_mode = WAL")
 
         is_fresh = (
             conn.execute(
@@ -31,27 +46,38 @@ def connect(path: Path) -> sqlite3.Connection:
             ).fetchone()[0]
             == 0
         )
-        conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        if is_fresh:
+            # schema.sql güncel şemayı kurar; geçmişi tekrar oynatmaya gerek yok.
+            conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+            conn.execute(f"PRAGMA user_version = {len(migrations.MIGRATIONS)}")
     except (sqlite3.Error, OSError) as exc:
         raise StorageError(f"{path} veritabanı açılamadı: {exc}") from exc
 
-    if is_fresh:
-        # schema.sql zaten güncel şemayı kurdu; geçmişi tekrar oynatmaya gerek yok.
-        conn.execute(f"PRAGMA user_version = {len(migrations.MIGRATIONS)}")
-    else:
+    if not is_fresh:
+        # Önce migrasyonlar: schema.sql güncel kolonlara (ör. summary) başvuran nesneler
+        # içeriyor ve eski bir veritabanında bu kolonlar henüz yok.
         migrations.apply_migrations(conn)
+        try:
+            # Migrasyonu olmayan, sonradan eklenmiş IF NOT EXISTS nesneleri için güvenlik ağı.
+            conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        except sqlite3.Error as exc:
+            raise StorageError(f"{path} şeması tamamlanamadı: {exc}") from exc
 
     return conn
 
 
-def close_stale_runs(conn: sqlite3.Connection) -> int:
-    """Önceki çalıştırma öldürülmüşse asılı kalan 'running' satırlarını kapatır."""
+def close_stale_runs(conn: sqlite3.Connection, older_than: timedelta = STALE_RUN_AGE) -> int:
+    """Süreci öldürülmüş, `older_than`'dan eski 'running' satırlarını 'interrupted' yapar.
+
+    Yeni başlamış satırlara dokunmaz: o an başka bir süreç (cron veya web'den başlatılan
+    crawl) gerçekten çalışıyor olabilir.
+    """
     try:
         with conn:
             cursor = conn.execute(
                 "UPDATE crawl_runs SET status = 'interrupted', finished_at = ? "
-                "WHERE status = 'running' AND finished_at IS NULL",
-                (now_iso(),),
+                "WHERE status = 'running' AND finished_at IS NULL AND started_at < ?",
+                (now_iso(), _cutoff_iso(older_than)),
             )
         if cursor.rowcount:
             logger.warning(
@@ -194,13 +220,38 @@ def link_cves(conn: sqlite3.Connection, advisory_id: int, cve_ids: list[str]) ->
         raise StorageError(f"CVE bağlantıları yazılamadı: {exc}") from exc
 
 
-def start_run(conn: sqlite3.Connection, source_id: int) -> int:
+def start_run(
+    conn: sqlite3.Connection, source_id: int, stale_after: timedelta = STALE_RUN_AGE
+) -> int:
+    """Çalıştırma kaydı açar; kaynak için süren bir çalıştırma varsa `CrawlInProgressError`.
+
+    Kontrol ve ekleme tek bir `BEGIN IMMEDIATE` işleminde yapılır: yazma kilidi baştan
+    alındığı için iki süreç (cron + web) aynı anda "çalışan yok" görüp ikisi de başlayamaz.
+    `stale_after`'dan eski 'running' satırları engel sayılmaz (süreci ölmüş kabul edilir).
+    """
     try:
-        with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            active = conn.execute(
+                "SELECT started_at FROM crawl_runs "
+                "WHERE source_id = ? AND status = 'running' AND finished_at IS NULL "
+                "AND started_at >= ? ORDER BY started_at DESC LIMIT 1",
+                (source_id, _cutoff_iso(stale_after)),
+            ).fetchone()
+            if active is not None:
+                raise CrawlInProgressError(
+                    f"Bu kaynak için {active['started_at']} tarihinde başlayan bir çalıştırma "
+                    f"sürüyor; atlandı. {int(stale_after.total_seconds() // 60)} dakika içinde "
+                    "bitmezse yarım kalmış sayılır."
+                )
             cursor = conn.execute(
                 "INSERT INTO crawl_runs (source_id, started_at, status) VALUES (?, ?, 'running')",
                 (source_id, now_iso()),
             )
+        except BaseException:
+            conn.rollback()
+            raise
+        conn.commit()
         return cursor.lastrowid
     except sqlite3.Error as exc:
         raise StorageError(f"Çalıştırma kaydı açılamadı: {exc}") from exc

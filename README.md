@@ -47,8 +47,12 @@ Veri `data/advisories.db` (SQLite) dosyasına yazılır, git'e dahil edilmez. Ba
 | `advisories` | Advisory kayıtları; `link` benzersiz (tekilleştirme anahtarı), `first_seen`/`last_seen` izlenir |
 | `cves` + `advisory_cves` | Advisory başlık ve özetlerinden çıkarılan CVE'ler (çoka-çok) |
 | `crawl_runs` | Her çalıştırmanın kaydı: durum, yeni kayıt sayısı, hata mesajı |
+| `advisories_fts` | Başlık + özet üzerinde FTS5 tam metin indeksi; tetikleyicilerle senkron, aksan duyarsız |
+| `passkey_credentials` | Web arayüzü girişi için passkey (WebAuthn) açık anahtarları |
 
 Tam DDL: [`crawler/schema.sql`](crawler/schema.sql). Şema değişiklikleri `PRAGMA user_version` tabanlı migrasyonlarla uygulanır ([`crawler/migrations.py`](crawler/migrations.py)) — mevcut veritabanları otomatik yükseltilir.
+
+Veritabanı WAL modunda açılır: cron ve web API aynı dosyayı birbirini bloklamadan kullanır. Bir kaynak için aynı anda tek çalıştırmaya izin verilir; ikincisi `CrawlInProgressError` ile atlanır. 30 dakikadan uzun süren `running` kayıtları yarım kalmış sayılır.
 
 ## Yol Haritası
 
