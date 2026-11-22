@@ -50,6 +50,19 @@ class TestUpsertAdvisories:
         assert new_count == 2
         assert conn.execute("SELECT COUNT(*) FROM advisories").fetchone()[0] == 2
 
+    def test_feed_icinde_tekrarlanan_link_bir_kez_sayilir(self, conn, source_id):
+        # MSRC feed'i aynı advisory'yi birden fazla item olarak yayınlayabiliyor.
+        records = [
+            make_record("https://example.com/a1", title="İlk sürüm"),
+            make_record("https://example.com/a1", title="Revizyon"),
+            make_record("https://example.com/a2"),
+        ]
+
+        new_count = db.upsert_advisories(conn, source_id, records)
+
+        assert new_count == 2
+        assert conn.execute("SELECT COUNT(*) FROM advisories").fetchone()[0] == 2
+
     def test_ikinci_calistirmada_mukerrer_eklemez(self, conn, source_id):
         records = [make_record()]
         db.upsert_advisories(conn, source_id, records)

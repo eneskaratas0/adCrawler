@@ -88,7 +88,8 @@ def upsert_advisories(
                 "SELECT link FROM advisories WHERE source_id = ?", (source_id,)
             )
         }
-        new_count = sum(1 for r in records if r["link"] not in existing)
+        # Feed aynı link'i birden fazla item'da taşıyabilir (MSRC); her link bir kez sayılır.
+        new_count = len({r["link"] for r in records} - existing)
 
         with conn:
             conn.executemany(
