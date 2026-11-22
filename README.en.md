@@ -17,7 +17,7 @@ Seven sources are tracked over RSS/RDF:
 | `msrc` | Microsoft MSRC |
 | `cisco` | Cisco PSIRT |
 
-Adding a source means adding one line to [`crawler/sources.py`](crawler/sources.py). Source research: [`docs/sources.md`](docs/sources.md).
+Adding a source means adding one line to [`crawler/sources.py`](crawler/sources.py); the line lists the hosts its advisory links live on (`allowed_hosts`), and items pointing at any other host are skipped. Source research: [`docs/sources.md`](docs/sources.md).
 
 ## Setup
 

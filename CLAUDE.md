@@ -13,7 +13,7 @@ Güvenlik danışmanlığı (advisory) raporlarını ulusal CERT'ler ve vendor P
 ## Mimari
 Akış: `cli.py` → `pipeline.run_source()` → `http_client.fetch_text()` → `rss.parse_feed()` → kategori/CVE türetme → `db` upsert → `crawl_runs` kaydı.
 
-- **Yeni kaynak eklemek** = `crawler/sources.py`'a bir `Source` satırı. Kaynağa özgü davranış gerekiyorsa `derive_category` fonksiyonu verilir (bkz. `cisa.derive_category`).
+- **Yeni kaynak eklemek** = `crawler/sources.py`'a bir `Source` satırı. `allowed_hosts` zorunludur: advisory link'lerinin gerçekte bulunduğu host'lar (tam eşleşme; feed URL'inin host'u ile aynı olmayabilir). Başka host'taki link'ler atlanır, hepsi atlanırsa `ParseError` — bir feed başka kaynağın link'lerini sahiplenemez. Kaynağa özgü davranış gerekiyorsa `derive_category` fonksiyonu verilir (bkz. `cisa.derive_category`).
 - **Kaynak modülleri saf olmalı** — `cisa.py` yalnızca CISA'ya özgü ayrıştırma içerir; fetch/persist/CLI sorumluluğu almaz.
 - **Tekilleştirme anahtarı `link`** (UNIQUE). Upsert'te `first_seen` korunur, `last_seen` güncellenir.
 - **Şema değişikliği** `schema.sql` + `migrations.py`'a birlikte yazılır: yeni DB `schema.sql`'den kurulur, mevcut DB `PRAGMA user_version` migrasyonuyla yükseltilir. `MIGRATIONS` listesine yalnızca **sona** ekleme yapılır.

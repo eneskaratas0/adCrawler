@@ -70,10 +70,14 @@ class TestRun:
     ):
         """--all'da tek bir kaynağın hatası akışı durdurmamalı, ama çıkış kodu 1 olmalı."""
 
+        by_feed_url = {source.feed_url: source for source in sources.SOURCES}
+
         def selective(url):
             if "cisa.gov" in url:
                 raise FetchError("cisa erişilemiyor")
-            return cisa_feed_xml
+            # Link'ler kaynağın kendi host'unda olmalı, yoksa reddedilir.
+            host = min(by_feed_url[url].allowed_hosts)
+            return cisa_feed_xml.replace("https://www.cisa.gov/", f"https://{host}/")
 
         monkeypatch.setattr(pipeline, "fetch_text", selective)
         db_path = tmp_path / "t.db"

@@ -5,7 +5,7 @@ import sqlite3
 
 from crawler import db, rss
 from crawler.cve import extract_cves
-from crawler.errors import CrawlerError
+from crawler.errors import CrawlerError, ParseError
 from crawler.http_client import fetch_text
 from crawler.sources import Source
 
@@ -14,11 +14,27 @@ logger = logging.getLogger(__name__)
 
 def build_records(source: Source, xml: str) -> list[dict]:
     records = []
-    for item in rss.parse_feed(xml):
+    items = rss.parse_feed(xml)
+    for item in items:
+        if not source.owns_link(item["link"]):
+            logger.warning(
+                "%s: kaynağa ait olmayan link atlandı (izinli host'lar: %s): %s",
+                source.slug,
+                ", ".join(sorted(source.allowed_hosts)),
+                item["link"],
+            )
+            continue
         category, advisory_code = (
             source.derive_category(item["link"]) if source.derive_category else (None, None)
         )
         records.append({**item, "category": category, "advisory_code": advisory_code})
+    if not records:
+        # Boş sonuç hatadır: tüm link'ler reddedildiyse ya kaynak alan adı değiştirdi ya da feed
+        # ele geçirildi — ikisi de sessizce "yeni advisory yok" görünmemeli.
+        raise ParseError(
+            f"{source.slug}: {len(items)} item'ın hiçbirinin link'i izinli host'larda değil "
+            f"({', '.join(sorted(source.allowed_hosts))}) — alan adı değişmiş olabilir."
+        )
     return records
 
 

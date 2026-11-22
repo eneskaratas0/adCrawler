@@ -17,7 +17,7 @@ Güvenlik danışmanlığı (advisory) raporlarını ulusal CERT'ler ve vendor P
 | `msrc` | Microsoft MSRC |
 | `cisco` | Cisco PSIRT |
 
-Yeni kaynak eklemek [`crawler/sources.py`](crawler/sources.py)'a bir satır eklemektir. Kaynak araştırması: [`docs/sources.md`](docs/sources.md).
+Yeni kaynak eklemek [`crawler/sources.py`](crawler/sources.py)'a bir satır eklemektir; satırda advisory link'lerinin bulunduğu host'lar (`allowed_hosts`) belirtilir, başka host'a işaret eden item'lar atlanır. Kaynak araştırması: [`docs/sources.md`](docs/sources.md).
 
 ## Kurulum
 
