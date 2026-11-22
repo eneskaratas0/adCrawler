@@ -15,11 +15,13 @@ def source_id(conn):
     return db.get_or_create_source(conn, "test", "Test Kaynağı", "https://example.com")
 
 
-def make_record(link="https://example.com/a1", title="Advisory 1"):
+def make_record(
+    link="https://example.com/a1", title="Advisory 1", published_at="2026-08-31T12:00:00Z"
+):
     return {
         "link": link,
         "title": title,
-        "published_at": "2026-08-31T12:00:00Z",
+        "published_at": published_at,
         "category": "Alert",
         "advisory_code": None,
     }
@@ -51,7 +53,7 @@ class TestUpsertAdvisories:
         assert conn.execute("SELECT COUNT(*) FROM advisories").fetchone()[0] == 2
 
     def test_feed_icinde_tekrarlanan_link_bir_kez_sayilir(self, conn, source_id):
-        # MSRC feed'i aynı advisory'yi birden fazla item olarak yayınlayabiliyor.
+        # MSRC feed'i aynı advisory'nin her revizyonunu ayrı item olarak yayınlıyor.
         records = [
             make_record("https://example.com/a1", title="İlk sürüm"),
             make_record("https://example.com/a1", title="Revizyon"),
@@ -62,6 +64,41 @@ class TestUpsertAdvisories:
 
         assert new_count == 2
         assert conn.execute("SELECT COUNT(*) FROM advisories").fetchone()[0] == 2
+
+    def test_tekrarlanan_linkte_en_yeni_revizyon_saklanir(self, conn, source_id):
+        # Gerçek MSRC sırası: en yeni revizyon başta. Feed sırasına değil tarihe bakılmalı.
+        records = [
+            make_record(title="Revizyon", published_at="2026-11-19T08:00:00-08:00"),
+            make_record(title="İlk sürüm", published_at="2026-11-10T08:00:00-08:00"),
+        ]
+
+        db.upsert_advisories(conn, source_id, records)
+
+        row = conn.execute("SELECT title, published_at FROM advisories").fetchone()
+        assert row["title"] == "Revizyon"
+        assert row["published_at"] == "2026-11-19T08:00:00-08:00"
+
+    def test_revizyon_karsilastirmasi_ofsetleri_hesaba_katar(self, conn, source_id):
+        # Metin olarak '10:00-07:00' > '09:30-08:00' ama gerçekte 17:00Z < 17:30Z.
+        records = [
+            make_record(title="Daha yeni", published_at="2026-11-02T09:30:00-08:00"),
+            make_record(title="Daha eski", published_at="2026-11-02T10:00:00-07:00"),
+        ]
+
+        db.upsert_advisories(conn, source_id, records)
+
+        assert conn.execute("SELECT title FROM advisories").fetchone()["title"] == "Daha yeni"
+
+    def test_baska_kaynagin_linki_ezilmez_ve_yeni_sayilmaz(self, conn, source_id):
+        other_id = db.get_or_create_source(conn, "diger", "Diğer", "https://other.example")
+        db.upsert_advisories(conn, source_id, [make_record(title="Asıl sahip")])
+
+        new_count = db.upsert_advisories(conn, other_id, [make_record(title="Başka kaynak")])
+
+        assert new_count == 0
+        row = conn.execute("SELECT source_id, title FROM advisories").fetchone()
+        assert row["source_id"] == source_id
+        assert row["title"] == "Asıl sahip"
 
     def test_ikinci_calistirmada_mukerrer_eklemez(self, conn, source_id):
         records = [make_record()]

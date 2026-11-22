@@ -76,20 +76,61 @@ def get_or_create_source(conn: sqlite3.Connection, slug: str, name: str, url: st
         raise StorageError(f"'{slug}' kaynağı kaydedilemedi: {exc}") from exc
 
 
+def _published_key(record: dict) -> datetime:
+    """Revizyon karşılaştırması için sıralama anahtarı; tarihsiz kayıt en eskisi sayılır.
+
+    Ofsetler aynı feed içinde bile değişebiliyor (MSRC: -07:00 / -08:00, yaz saati), bu yüzden
+    metin değil gerçek zaman karşılaştırılır. Ofsetsiz tarih UTC kabul edilir.
+    """
+    raw = record.get("published_at")
+    if not raw:
+        return datetime.min.replace(tzinfo=UTC)
+    try:
+        parsed = datetime.fromisoformat(raw)
+    except ValueError:
+        return datetime.min.replace(tzinfo=UTC)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def dedupe_by_link(records: list[dict]) -> list[dict]:
+    """Aynı link'e sahip kayıtlardan en yeni yayın tarihlisini tutar.
+
+    MSRC feed'i bir advisory'nin her revizyonunu ayrı item olarak yayınlıyor ve en yenisini
+    başa koyuyor; feed sırasına güvenilemez. Tarihler eşitse feed'de sonra gelen kazanır.
+    Çıktı, her link'in feed'de ilk göründüğü sırayı korur.
+    """
+    best: dict[str, dict] = {}
+    for record in records:
+        current = best.get(record["link"])
+        if current is None or _published_key(record) >= _published_key(current):
+            best[record["link"]] = record
+    return list(best.values())
+
+
 def upsert_advisories(
     conn: sqlite3.Connection, source_id: int, records: list[dict]
 ) -> int:
-    """Kayıtları `link`'e göre ekler/günceller. `first_seen` korunur; yeni kayıt sayısını döner."""
+    """Kayıtları `link`'e göre ekler/günceller. `first_seen` korunur; yeni kayıt sayısını döner.
+
+    Aynı link feed'de birden fazla kez geçiyorsa yalnızca en yeni revizyon yazılır
+    (`dedupe_by_link`). `link` tüm kaynaklarda tekil olduğundan, başka bir kaynağa ait bir
+    link'e dokunulmaz: ilk kaydeden kaynak sahibi kalır, durum uyarı olarak loglanır.
+    """
+    records = dedupe_by_link(records)
     seen_at = now_iso()
     try:
-        existing = {
-            row["link"]
-            for row in conn.execute(
-                "SELECT link FROM advisories WHERE source_id = ?", (source_id,)
-            )
+        owner = {
+            row["link"]: row["source_id"]
+            for row in conn.execute("SELECT link, source_id FROM advisories")
         }
-        # Feed aynı link'i birden fazla item'da taşıyabilir (MSRC); her link bir kez sayılır.
-        new_count = len({r["link"] for r in records} - existing)
+        foreign = [r["link"] for r in records if owner.get(r["link"], source_id) != source_id]
+        if foreign:
+            logger.warning(
+                "%d link başka bir kaynağa ait olduğu için atlandı (ör. %s)",
+                len(foreign),
+                foreign[0],
+            )
+        new_count = sum(1 for r in records if r["link"] not in owner)
 
         with conn:
             conn.executemany(
@@ -107,6 +148,7 @@ def upsert_advisories(
                     advisory_code = excluded.advisory_code,
                     summary       = excluded.summary,
                     last_seen     = excluded.last_seen
+                WHERE advisories.source_id = excluded.source_id
                 """,
                 [
                     {"summary": None, **r, "source_id": source_id, "seen_at": seen_at}
