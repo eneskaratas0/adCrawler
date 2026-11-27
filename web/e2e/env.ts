@@ -18,4 +18,6 @@ export const SEED = {
   perSource: 12,
   sharedCve: "CVE-2026-50001",
   failingSource: "CERT-EU (AB)",
+  manyCvesTitle: "Linux kernel update (e2e)",
+  manyCvesCount: 301, // 300 + kaydın kendi CVE'si
 };

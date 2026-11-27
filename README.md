@@ -79,7 +79,7 @@ uv run advcrawler-auth sign-out-all  # tüm oturumları kapat
 | Tablo | Amaç |
 |---|---|
 | `sources` | Kaynaklar (`cisa`, `cert-eu`, …) |
-| `advisories` | Advisory kayıtları; `link` benzersiz (tekilleştirme anahtarı), `first_seen`/`last_seen` izlenir |
+| `advisories` | Advisory kayıtları; `link` benzersiz (tekilleştirme anahtarı), `first_seen`/`last_seen` izlenir; `cves_checked_at`: CVE'leri detay belgesinden alınan kaynaklarda (CERT-FR) denetim zamanı |
 | `cves` + `advisory_cves` | Advisory başlık ve özetlerinden çıkarılan CVE'ler (çoka-çok) |
 | `crawl_runs` | Her çalıştırmanın kaydı: durum, yeni kayıt sayısı, hata mesajı |
 | `advisories_fts` | Başlık + özet üzerinde FTS5 tam metin indeksi; tetikleyicilerle senkron, aksan duyarsız |

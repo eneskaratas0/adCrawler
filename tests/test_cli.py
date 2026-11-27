@@ -75,6 +75,9 @@ class TestRun:
         def selective(url):
             if "cisa.gov" in url:
                 raise FetchError("cisa erişilemiyor")
+            if url.endswith("/json/"):
+                # CERT-FR detay belgesi (DetailCves): CVE'siz bir advisory.
+                return '{"cves": []}'
             # Link'ler kaynağın kendi host'unda olmalı, yoksa reddedilir.
             host = min(by_feed_url[url].allowed_hosts)
             return cisa_feed_xml.replace("https://www.cisa.gov/", f"https://{host}/")

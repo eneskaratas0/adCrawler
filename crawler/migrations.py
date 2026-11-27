@@ -149,6 +149,15 @@ def _add_auth_tables(conn: sqlite3.Connection) -> None:
         conn.execute(statement)
 
 
+def _add_cves_checked_at(conn: sqlite3.Connection) -> None:
+    """Detay belgesinden CVE alınan kaynaklar için: advisory'nin denetlendiği an.
+
+    NULL = henüz denetlenmedi (bir sonraki çalıştırmada denenir). Mevcut kayıtlar NULL
+    başlar, böylece CERT-FR'ın eski advisory'leri de ilk çalıştırmada CVE'lerini alır.
+    """
+    conn.execute("ALTER TABLE advisories ADD COLUMN cves_checked_at TEXT")
+
+
 # Sıra önemli: indeks = uygulanacak user_version. Asla araya ekleme yapma.
 MIGRATIONS = [
     _add_summary_column,
@@ -156,6 +165,7 @@ MIGRATIONS = [
     _add_fulltext_search,
     _add_passkey_credentials,
     _add_auth_tables,
+    _add_cves_checked_at,
 ]
 
 

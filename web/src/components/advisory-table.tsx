@@ -132,7 +132,9 @@ export function CveBadges({
           key={cve}
           variant={cve === highlight ? "default" : "outline"}
           className="font-mono text-[11px] hover:border-primary/50 hover:text-primary"
-          render={<Link href={`/cves/${cve}`} />}
+          // Bir advisory binlerce CVE taşıyabilir (CERT-FR Linux çekirdeği: 4000+); her
+          // rozet görünür olunca sayfasını önceden yüklemesin.
+          render={<Link href={`/cves/${cve}`} prefetch={false} />}
         >
           {cve}
         </Badge>

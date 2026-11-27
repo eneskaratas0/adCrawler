@@ -13,7 +13,7 @@ Güvenlik danışmanlığı (advisory) raporlarını ulusal CERT'ler ve vendor P
 ## Mimari
 Akış: `cli.py` → `pipeline.run_source()` → `http_client.fetch_text()` → `rss.parse_feed()` → kategori/CVE türetme → `db` upsert → `crawl_runs` kaydı.
 
-- **Yeni kaynak eklemek** = `crawler/sources.py`'a bir `Source` satırı. `allowed_hosts` zorunludur: advisory link'lerinin gerçekte bulunduğu host'lar (tam eşleşme; feed URL'inin host'u ile aynı olmayabilir). Başka host'taki link'ler atlanır, hepsi atlanırsa `ParseError` — bir feed başka kaynağın link'lerini sahiplenemez. Kaynağa özgü davranış gerekiyorsa `derive_category` fonksiyonu verilir (bkz. `cisa.derive_category`).
+- **Yeni kaynak eklemek** = `crawler/sources.py`'a bir `Source` satırı. `allowed_hosts` zorunludur: advisory link'lerinin gerçekte bulunduğu host'lar (tam eşleşme; feed URL'inin host'u ile aynı olmayabilir). Başka host'taki link'ler atlanır, hepsi atlanırsa `ParseError` — bir feed başka kaynağın link'lerini sahiplenemez. Kaynağa özgü davranış gerekiyorsa `derive_category` fonksiyonu verilir (bkz. `cisa.derive_category`). Feed CVE vermiyorsa `detail_cves` (bkz. `cert_fr.py`): her advisory'nin detay belgesi bir kez çekilir (`cves_checked_at`); ayrıştırıcı saf kalır, çekmeyi pipeline yapar. Detayda CVE olmaması hata değildir, belgenin yapısının değişmesi `ParseError`'dır.
 - **Kaynak modülleri saf olmalı** — `cisa.py` yalnızca CISA'ya özgü ayrıştırma içerir; fetch/persist/CLI sorumluluğu almaz.
 - **Tekilleştirme anahtarı `link`** (UNIQUE). Upsert'te `first_seen` korunur, `last_seen` güncellenir.
 - **Web API** (`api.py`) yalnızca HTTP katmanıdır; SQL `queries.py`'da durur. İstekler `db.connect_reader()` (salt-okunur) kullanır, şema/migrasyon yalnızca açılışta `db.connect()` ile yapılır.

@@ -2,13 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { ButtonLink } from "@/components/button-link";
 import { CveBadges } from "@/components/advisory-table";
 import { ErrorAlert, RowsSkeleton } from "@/components/query-state";
 import { SourceLabel } from "@/components/source-label";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { advisoryQuery } from "@/lib/api";
 import { localDateTime } from "@/lib/format";
@@ -72,7 +73,7 @@ export function AdvisoryDetailView({ id }: { id: string }) {
                 <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                   CVEs <span className="tabular-nums">({data.cves.length})</span>
                 </h2>
-                <CveBadges cves={data.cves} limit={Infinity} />
+                <CveList cves={data.cves} />
               </section>
               <Separator />
               <dl className="space-y-3 text-sm">
@@ -83,6 +84,26 @@ export function AdvisoryDetailView({ id }: { id: string }) {
             </aside>
           </div>
         </article>
+      )}
+    </div>
+  );
+}
+
+// Bazı advisory'ler binlerce CVE listeler; hepsini birden çizmek sayfayı ağırlaştırır.
+const CVE_PREVIEW = 60;
+
+function CveList({ cves }: { cves: string[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? cves : cves.slice(0, CVE_PREVIEW);
+  return (
+    <div className="space-y-2">
+      <CveBadges cves={shown} limit={Infinity} />
+      {cves.length > CVE_PREVIEW && (
+        <Button variant="link" size="xs" className="px-0" onClick={() => setExpanded((e) => !e)}>
+          {expanded
+            ? "Show fewer"
+            : `Show all ${cves.length.toLocaleString("en-GB")} CVEs`}
+        </Button>
       )}
     </div>
   );

@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS advisories (
     advisory_code TEXT,                       -- 'AA26-237A' (varsa)
     summary       TEXT,                       -- feed description'ı (CVE'ler buradan çıkarılır)
     first_seen    TEXT NOT NULL,              -- crawler'ın ilk gördüğü an
-    last_seen     TEXT NOT NULL               -- listede en son görüldüğü an
+    last_seen     TEXT NOT NULL,              -- listede en son görüldüğü an
+    cves_checked_at TEXT                      -- detay belgesinden CVE'ler alındı (DetailCves)
 );
 
 CREATE INDEX IF NOT EXISTS idx_advisories_source    ON advisories(source_id);

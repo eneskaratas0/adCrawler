@@ -26,6 +26,9 @@ from crawler.sources import SOURCES, Source
 SHARED_CVE = "CVE-2026-50001"  # üç farklı kaynakta geçer
 FAILING_SOURCE = "cert-eu"  # sahte crawl'da hata verir
 ADVISORIES_PER_SOURCE = 12  # 7 kaynak x 12 = 84 kayıt -> iki sayfa (50'lik)
+# CERT-FR Linux çekirdeği advisory'leri binlerce CVE listeler; detay sayfası bunu sınırlamalı.
+MANY_CVES_TITLE = "Linux kernel update (e2e)"
+MANY_CVES = 300
 
 
 def _records(source: Source, base: datetime) -> list[dict]:
@@ -42,6 +45,9 @@ def _records(source: Source, base: datetime) -> list[dict]:
             title = "Multiples vulnérabilités dans Wireshark"
         if source.slug in ("msrc", "cisa", "cisco") and i == 1:
             cves.append(SHARED_CVE)
+        if source.slug == "cert-fr-avis" and i == 1:
+            title = MANY_CVES_TITLE
+            cves += [f"CVE-2026-{80000 + n}" for n in range(MANY_CVES)]
         if source.slug == "cisa" and i == 0:
             summary = "<p>CISA added <b>two</b> vulnerabilities.</p><script>alert(1)</script>"
         records.append(

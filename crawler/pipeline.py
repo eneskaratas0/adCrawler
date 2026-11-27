@@ -5,11 +5,15 @@ import sqlite3
 
 from crawler import db, rss
 from crawler.cve import extract_cves
-from crawler.errors import CrawlerError, ParseError
+from crawler.errors import CrawlerError, FetchError, ParseError
 from crawler.http_client import fetch_text
 from crawler.sources import Source
 
 logger = logging.getLogger(__name__)
+
+# Bir çalıştırmada en fazla bu kadar detay belgesi çekilir (kaynağa nazik davran, süreyi
+# sınırla). Kalanlar sonraki çalıştırmalarda alınır; yeni advisory'ler önce gelir.
+MAX_DETAIL_FETCHES = 50
 
 
 def build_records(source: Source, xml: str) -> list[dict]:
@@ -38,6 +42,44 @@ def build_records(source: Source, xml: str) -> list[dict]:
     return records
 
 
+def link_detail_cves(conn: sqlite3.Connection, source: Source, source_id: int) -> int:
+    """Feed'i CVE vermeyen kaynakta, denetlenmemiş advisory'lerin CVE'lerini detaydan alır.
+
+    Tek bir belge çekilemezse uyarı verilir ve advisory sonraki çalıştırmada yeniden denenir.
+    Hiçbiri çekilemezse `FetchError` (sessizce "CVE yok" görünmesin). Yanıt beklenen yapıda
+    değilse `ParseError` hemen yükselir: kaynak biçim değiştirmiştir.
+    """
+    detail = source.detail_cves
+    if detail is None:
+        return 0
+    pending = db.advisories_needing_cves(conn, source_id, MAX_DETAIL_FETCHES)
+    links = 0
+    failures: list[FetchError] = []
+    for row in pending:
+        try:
+            text = fetch_text(detail.url(row["link"]))
+        except FetchError as exc:
+            logger.warning("%s: detay çekilemedi, sonra denenecek: %s", source.slug, exc)
+            failures.append(exc)
+            continue
+        links += db.link_cves(conn, row["id"], detail.parse(text))
+        db.mark_cves_checked(conn, row["id"])
+
+    if pending and len(failures) == len(pending):
+        raise FetchError(
+            f"{source.slug}: {len(pending)} detay belgesinin hiçbiri çekilemedi "
+            f"(ilk hata: {failures[0]})"
+        )
+    if pending:
+        logger.info(
+            "%s: %d advisory detayı denetlendi, %d yeni CVE bağı",
+            source.slug,
+            len(pending) - len(failures),
+            links,
+        )
+    return links
+
+
 def run_source(conn: sqlite3.Connection, source: Source) -> tuple[int, int]:
     """Kaynağı çeker ve yazar; (yeni advisory, yeni CVE bağı) döner.
 
@@ -61,6 +103,8 @@ def run_source(conn: sqlite3.Connection, source: Source) -> tuple[int, int]:
             # MSRC gibi kaynaklar CVE'yi başlıkta taşıyor, CISA ise açıklamada.
             text = f"{record.get('title') or ''} {record.get('summary') or ''}"
             cve_links += db.link_cves(conn, advisory_id, extract_cves(text))
+        # Feed CVE vermiyorsa (CERT-FR): yeni ve henüz denetlenmemiş advisory'lerin detayı.
+        cve_links += link_detail_cves(conn, source, source_id)
 
         db.finish_run(conn, run_id, "success", new_count)
         return new_count, cve_links

@@ -95,6 +95,18 @@ test.describe("advisory detail", () => {
     );
   });
 
+  test("an advisory with hundreds of CVEs shows a preview, then all", async ({ page }) => {
+    await page.goto("/?q=" + encodeURIComponent("Linux kernel update"));
+    await page.getByRole("link", { name: SEED.manyCvesTitle }).click();
+
+    const badges = page.locator("aside").getByRole("link", { name: /^CVE-/ });
+    await expect(badges).toHaveCount(60);
+    await page.getByRole("button", { name: `Show all ${SEED.manyCvesCount} CVEs` }).click();
+    await expect(badges).toHaveCount(SEED.manyCvesCount);
+    await page.getByRole("button", { name: "Show fewer" }).click();
+    await expect(badges).toHaveCount(60);
+  });
+
   test("an unknown id says so", async ({ page }) => {
     await page.goto("/advisories/999999");
     await expect(page.getByText("There is no advisory with id 999999.")).toBeVisible();

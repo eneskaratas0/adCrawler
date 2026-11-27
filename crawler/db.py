@@ -161,9 +161,7 @@ def dedupe_by_link(records: list[dict]) -> list[dict]:
     return list(best.values())
 
 
-def upsert_advisories(
-    conn: sqlite3.Connection, source_id: int, records: list[dict]
-) -> int:
+def upsert_advisories(conn: sqlite3.Connection, source_id: int, records: list[dict]) -> int:
     """Kayıtları `link`'e göre ekler/günceller. `first_seen` korunur; yeni kayıt sayısını döner.
 
     Aynı link feed'de birden fazla kez geçiyorsa yalnızca en yeni revizyon yazılır
@@ -218,10 +216,29 @@ def link_to_id(conn: sqlite3.Connection, source_id: int) -> dict[str, int]:
     """Kaynağın advisory'leri için link -> id eşlemesi (CVE bağlamak için)."""
     return {
         row["link"]: row["id"]
-        for row in conn.execute(
-            "SELECT id, link FROM advisories WHERE source_id = ?", (source_id,)
-        )
+        for row in conn.execute("SELECT id, link FROM advisories WHERE source_id = ?", (source_id,))
     }
+
+
+def advisories_needing_cves(
+    conn: sqlite3.Connection, source_id: int, limit: int
+) -> list[sqlite3.Row]:
+    """Detay belgesinden CVE'si henüz alınmamış advisory'ler, en yeniden başlayarak."""
+    return conn.execute(
+        "SELECT id, link FROM advisories WHERE source_id = ? AND cves_checked_at IS NULL "
+        "ORDER BY julianday(published_at) DESC, id DESC LIMIT ?",
+        (source_id, limit),
+    ).fetchall()
+
+
+def mark_cves_checked(conn: sqlite3.Connection, advisory_id: int) -> None:
+    try:
+        with conn:
+            conn.execute(
+                "UPDATE advisories SET cves_checked_at = ? WHERE id = ?", (now_iso(), advisory_id)
+            )
+    except sqlite3.Error as exc:
+        raise StorageError(f"Advisory {advisory_id} işaretlenemedi: {exc}") from exc
 
 
 def link_cves(conn: sqlite3.Connection, advisory_id: int, cve_ids: list[str]) -> int:

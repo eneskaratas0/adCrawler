@@ -79,7 +79,7 @@ uv run advcrawler-auth sign-out-all  # end every session
 | Table | Purpose |
 |---|---|
 | `sources` | Sources (`cisa`, `cert-eu`, …) |
-| `advisories` | Advisory records; `link` is unique (the dedupe key), `first_seen`/`last_seen` are tracked |
+| `advisories` | Advisory records; `link` is unique (the dedupe key), `first_seen`/`last_seen` are tracked; `cves_checked_at`: when the CVEs were read from the detail document, for sources that need it (CERT-FR) |
 | `cves` + `advisory_cves` | CVEs extracted from advisory titles and summaries (many-to-many) |
 | `crawl_runs` | One row per run: status, new record count, error message |
 | `advisories_fts` | FTS5 full-text index over title + summary; kept in sync by triggers, accent-insensitive |

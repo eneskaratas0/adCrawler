@@ -22,6 +22,7 @@ Hepsi RSS/RDF üzerinden, `pipeline.run_source()` ile aynı akıştan geçer.
 - **JVN, RSS 2.0 değil RSS 1.0/RDF** yayınlıyor: namespace'li etiketler ve `pubDate` yerine `dc:date` (ISO 8601). `rss.parse_feed()` bu yüzden namespace'ten bağımsız çalışır ve iki tarih formatını da okur.
 - **CISA `pubDate`'i 2 haneli yıl** kullanıyor (`Mon, 31 Aug 26 12:00:00 +0000`); stdlib `email.utils.parsedate_to_datetime` doğru çözüyor.
 - **MSRC CVE'yi başlıkta taşıyor**, açıklamada değil (`CVE-2026-64899 Microsoft Office …`). CVE çıkarımı bu yüzden başlık + özet üzerinden yapılır.
+- **CERT-FR feed'lerinde CVE yok** (avis feed'inde 40 kaydın yalnızca 2'sinde geçiyordu). CVE'ler her advisory'nin kendi JSON belgesinden (`<link>/json/`, `cves` listesi) alınır: `Source.detail_cves` + `cert_fr.parse_detail_cves`. Her advisory bir kez denetlenir (`advisories.cves_checked_at`), çalıştırma başına en fazla 50 belge (`pipeline.MAX_DETAIL_FETCHES`). İlk denemede 80 avis'in 41'i CVE'li çıktı; Linux çekirdeği advisory'leri tek başına 1000+ CVE taşıyabiliyor (en büyüğü 4158). Bilinen sınır: sonradan revize edilen bir advisory'ye eklenen CVE'ler yeniden alınmaz.
 - **JVN feed'inde CVE geçmiyor** (JVN# kimlikleri kullanılıyor); bu kaynak için CVE bağı kurulamıyor.
 - CISA'da kategori ve advisory kodu URL yolundan türetiliyor (`cisa.derive_category`): `/alerts/…` → Alert, `/ics-advisories/icsa-26-239-05` → ICS Advisory + `ICSA-26-239-05`, `/cybersecurity-advisories/aa26-237a` → Cybersecurity Advisory + `AA26-237A`.
 

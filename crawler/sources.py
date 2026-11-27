@@ -9,7 +9,22 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
-from crawler import cisa
+from crawler import cert_fr, cisa
+
+
+@dataclass(frozen=True)
+class DetailCves:
+    """Feed'i CVE vermeyen kaynaklar için: advisory başına bir detay belgesinden CVE alma.
+
+    `url` advisory link'inden çekilecek adresi, `parse` yanıttan CVE listesini üretir (saf).
+    Çekme pipeline'dadır; her advisory bir kez denetlenir (`advisories.cves_checked_at`).
+    """
+
+    url: Callable[[str], str]
+    parse: Callable[[str], list[str]]
+
+
+CERT_FR_DETAIL_CVES = DetailCves(url=cert_fr.detail_json_url, parse=cert_fr.parse_detail_cves)
 
 
 @dataclass(frozen=True)
@@ -23,6 +38,8 @@ class Source:
     allowed_hosts: frozenset[str]
     # Advisory URL'inden (kategori, advisory_kodu) türetir. Yoksa ikisi de None kalır.
     derive_category: Callable[[str], tuple[str | None, str | None]] | None = None
+    # Feed CVE vermiyorsa: her yeni advisory'nin detayından CVE al (bkz. DetailCves).
+    detail_cves: DetailCves | None = None
 
     def owns_link(self, link: str) -> bool:
         """Link http(s) ve host'u bu kaynağa ait mi?"""
@@ -50,12 +67,15 @@ SOURCES = [
         feed_url="https://www.cert.ssi.gouv.fr/avis/feed/",
         # Feed eski alan adında, link'ler yenisinde (cert.cyber.gouv.fr).
         allowed_hosts=frozenset({"www.cert.ssi.gouv.fr", "www.cert.cyber.gouv.fr"}),
+        # Feed özetlerinde CVE yok; her advisory'nin JSON'unda var.
+        detail_cves=CERT_FR_DETAIL_CVES,
     ),
     Source(
         slug="cert-fr-alerte",
         name="CERT-FR / ANSSI — Alerte",
         feed_url="https://www.cert.ssi.gouv.fr/alerte/feed/",
         allowed_hosts=frozenset({"www.cert.ssi.gouv.fr", "www.cert.cyber.gouv.fr"}),
+        detail_cves=CERT_FR_DETAIL_CVES,
     ),
     Source(
         slug="jvn",
