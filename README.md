@@ -39,6 +39,23 @@ Veri `data/advisories.db` (SQLite) dosyasına yazılır, git'e dahil edilmez. Ba
 
 İsteğe bağlı: `ADVCRAWLER_CONTACT` tanımlıysa User-Agent'a iletişim adresi eklenir.
 
+## Web API
+
+Web arayüzünün okuduğu salt-okunur JSON API (FastAPI). Yalnızca bu makineden erişilebilir:
+
+```bash
+uv run --group web uvicorn crawler.api:app --host 127.0.0.1 --port 8000
+```
+
+| Uç nokta | Açıklama |
+|---|---|
+| `GET /api/advisories?q=&source=&category=&from=&to=&sort=&limit=&offset=` | Liste + tam metin arama. `from`/`to` kaynağın bildirdiği gün (YYYY-MM-DD, uçlar dahil); `sort` = `newest` (varsayılan) veya `relevance`; `limit` en fazla 100. |
+| `GET /api/advisories/{id}` | Tek advisory, özet ve CVE'leriyle. |
+| `GET /api/cves/{cve_id}` | CVE'nin geçtiği advisory'ler (büyük/küçük harf duyarsız). |
+| `GET /api/sources/health` | Her kaynağın son çalıştırmaları, son başarı zamanı, ardışık hata sayısı. |
+
+Etkileşimli belge: `http://127.0.0.1:8000/docs`. Veritabanı yolu `ADVCRAWLER_DB` ile değiştirilebilir. API veritabanına yazamaz (`PRAGMA query_only`).
+
 ## Şema
 
 | Tablo | Amaç |
@@ -85,6 +102,8 @@ crawler/
   cve.py           # CVE kimliği çıkarma
   cisa.py          # CISA'ya özgü: kategori türetme + HTML scraper (backfill için)
   db.py            # SQLite kalıcılık
+  queries.py       # web API'nin salt-okunur sorguları
+  api.py           # FastAPI uygulaması (web arayüzü için)
   migrations.py    # şema migrasyonları
   schema.sql       # tablo tanımları
   http_client.py   # ortak HTTP client (User-Agent)

@@ -66,6 +66,23 @@ def connect(path: Path) -> sqlite3.Connection:
     return conn
 
 
+def connect_reader(path: Path) -> sqlite3.Connection:
+    """Web API için hafif, salt-okunur bağlantı.
+
+    Şema kurulumu/migrasyon yapmaz (her istekte çalışmasın diye); bunu uygulama açılışında
+    bir kez `connect()` yapar. `query_only` yanlışlıkla yazmayı engeller. FastAPI senkron
+    uç noktaları thread havuzunda çalıştırdığından bağlantı thread'e bağlı tutulmaz; her
+    bağlantı tek bir isteğe aittir.
+    """
+    try:
+        conn = sqlite3.connect(path, timeout=BUSY_TIMEOUT_SECONDS, check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA query_only = ON")
+        return conn
+    except sqlite3.Error as exc:
+        raise StorageError(f"{path} veritabanı açılamadı: {exc}") from exc
+
+
 def close_stale_runs(conn: sqlite3.Connection, older_than: timedelta = STALE_RUN_AGE) -> int:
     """Süreci öldürülmüş, `older_than`'dan eski 'running' satırlarını 'interrupted' yapar.
 

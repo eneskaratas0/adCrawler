@@ -39,6 +39,23 @@ Data is written to `data/advisories.db` (SQLite), not tracked in git. A successf
 
 Optional: if `ADVCRAWLER_CONTACT` is set, a contact address is added to the User-Agent.
 
+## Web API
+
+A read-only JSON API (FastAPI) that the web front-end reads from. It is reachable from this machine only:
+
+```bash
+uv run --group web uvicorn crawler.api:app --host 127.0.0.1 --port 8000
+```
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/advisories?q=&source=&category=&from=&to=&sort=&limit=&offset=` | List + full-text search. `from`/`to` are the day the source reported (YYYY-MM-DD, inclusive); `sort` = `newest` (default) or `relevance`; `limit` is at most 100. |
+| `GET /api/advisories/{id}` | One advisory, with its summary and CVEs. |
+| `GET /api/cves/{cve_id}` | The advisories that mention a CVE (case-insensitive). |
+| `GET /api/sources/health` | Each source's recent runs, last success time and consecutive failure count. |
+
+Interactive docs: `http://127.0.0.1:8000/docs`. Set `ADVCRAWLER_DB` to use another database file. The API cannot write to the database (`PRAGMA query_only`).
+
 ## Schema
 
 | Table | Purpose |
@@ -85,6 +102,8 @@ crawler/
   cve.py           # CVE id extraction
   cisa.py          # CISA-specific: category derivation + HTML scraper (for backfill)
   db.py            # SQLite persistence
+  queries.py       # read-only queries behind the web API
+  api.py           # FastAPI app (for the web front-end)
   migrations.py    # schema migrations
   schema.sql       # table definitions
   http_client.py   # shared HTTP client (User-Agent)
