@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
-from crawler import cert_fr, cisa
+from crawler import cert_fr, cisa, jvn
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,7 @@ class DetailCves:
 
 
 CERT_FR_DETAIL_CVES = DetailCves(url=cert_fr.detail_json_url, parse=cert_fr.parse_detail_cves)
+JVN_DETAIL_CVES = DetailCves(url=jvn.detail_url, parse=jvn.parse_detail_cves)
 
 
 @dataclass(frozen=True)
@@ -83,6 +84,8 @@ SOURCES = [
         # RSS 1.0/RDF formatında. /en/rss/ (sondaki slash) HTML sayfası döndürür.
         feed_url="https://jvn.jp/en/rss/jvn.rdf",
         allowed_hosts=frozenset({"jvn.jp"}),
+        # Feed JVN# kimliği veriyor, CVE vermiyor; CVE'ler advisory sayfasında.
+        detail_cves=JVN_DETAIL_CVES,
     ),
     Source(
         slug="msrc",

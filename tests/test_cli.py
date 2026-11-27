@@ -78,6 +78,9 @@ class TestRun:
             if url.endswith("/json/"):
                 # CERT-FR detay belgesi (DetailCves): CVE'siz bir advisory.
                 return '{"cves": []}'
+            if url not in by_feed_url and "jvn.jp" in url:
+                # JVN detay sayfası (DetailCves): CVE'siz bir advisory.
+                return "<div id='leftarea'><h1>JVN#12345678</h1></div>"
             # Link'ler kaynağın kendi host'unda olmalı, yoksa reddedilir.
             host = min(by_feed_url[url].allowed_hosts)
             return cisa_feed_xml.replace("https://www.cisa.gov/", f"https://{host}/")
