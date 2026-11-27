@@ -1,21 +1,35 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Database, ExternalLink } from "lucide-react";
+import { Clock, Database, ExternalLink, Loader2, Play } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ErrorAlert, RowsSkeleton } from "@/components/query-state";
 import { SourceLabel } from "@/components/source-label";
 import { StatTile } from "@/components/stat-tile";
+import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { healthQuery, type Run, type SourceHealth } from "@/lib/api";
+import { sessionQuery } from "@/lib/auth";
+import type { SourceResult } from "@/lib/crawls";
 import { formatClock, formatNumber, localDateTime, timeAgo } from "@/lib/format";
 import { lastCrawlAt, RUN_COLOR, STATE_ORDER, STATE_STYLE, stateOf } from "@/lib/health";
 import { cn } from "@/lib/utils";
 
+import { CrawlPanel, useActiveCrawl, useStartCrawl } from "./crawl-panel";
+
 export function HealthBoard() {
-  const { data, error, isPending, dataUpdatedAt, isFetching } = useQuery(healthQuery());
+  const job = useActiveCrawl();
+  const crawling = job !== null && !job.done;
+  // Crawl sürerken kartlar her kaynak bittikçe güncellensin.
+  const { data, error, isPending, dataUpdatedAt, isFetching } = useQuery({
+    ...healthQuery(),
+    refetchInterval: crawling ? 2_000 : 30_000,
+  });
+  const session = useQuery(sessionQuery());
+  const starter = useStartCrawl();
+  const canRun = Boolean(session.data?.authenticated);
 
   if (error) return <ErrorAlert error={error} />;
   if (isPending) return <RowsSkeleton rows={4} />;
@@ -60,6 +74,8 @@ export function HealthBoard() {
         />
       </div>
 
+      <CrawlPanel starter={starter} />
+
       <p className="text-xs text-muted-foreground" aria-live="polite">
         Updated {formatClock(dataUpdatedAt)}
         {isFetching ? " · refreshing…" : ""}
@@ -67,14 +83,36 @@ export function HealthBoard() {
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {sources.map((source) => (
-          <SourceCard key={source.slug} source={source} />
+          <SourceCard
+            key={source.slug}
+            source={source}
+            canRun={canRun}
+            busy={crawling || starter.starting !== null}
+            starting={starter.starting === source.slug}
+            jobResult={crawling ? job.results.find((r) => r.slug === source.slug) : undefined}
+            onRun={() => starter.start(source.slug)}
+          />
         ))}
       </div>
     </div>
   );
 }
 
-function SourceCard({ source }: { source: SourceHealth }) {
+function SourceCard({
+  source,
+  canRun,
+  busy,
+  starting,
+  jobResult,
+  onRun,
+}: {
+  source: SourceHealth;
+  canRun: boolean;
+  busy: boolean;
+  starting: boolean;
+  jobResult?: SourceResult;
+  onRun: () => void;
+}) {
   const state = stateOf(source);
   const style = STATE_STYLE[state];
   const Icon = style.icon;
@@ -102,7 +140,34 @@ function SourceCard({ source }: { source: SourceHealth }) {
               <span className="sr-only">Open the {source.name} feed</span>
             </a>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium">
+          <div className="flex shrink-0 items-center gap-1.5">
+          {canRun && (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={onRun}
+              disabled={busy}
+              aria-label={
+                jobResult?.status === "running"
+                  ? `Crawling ${source.name}`
+                  : jobResult?.status === "queued"
+                    ? `${source.name} is queued`
+                    : `Run a crawl of ${source.name}`
+              }
+            >
+              {starting || jobResult?.status === "running" ? (
+                <Loader2 data-icon="inline-start" className="motion-safe:animate-spin" />
+              ) : (
+                <Play data-icon="inline-start" />
+              )}
+              {jobResult?.status === "running"
+                ? "Crawling…"
+                : jobResult?.status === "queued"
+                  ? "Queued"
+                  : "Run"}
+            </Button>
+          )}
+          <span className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium">
             <Icon
               aria-hidden
               className={cn(
@@ -113,6 +178,7 @@ function SourceCard({ source }: { source: SourceHealth }) {
             />
             {style.label}
           </span>
+          </div>
         </header>
 
         <dl className="grid grid-cols-3 gap-3 text-sm">

@@ -24,7 +24,7 @@ API başka bir adresteyse `ADVCRAWLER_API_ORIGIN` ile verilir. İlk anahtar içi
 | `/` | Advisory listesi: arama, kaynak/tarih filtresi, sayfalama. Filtreler URL'de tutulur. |
 | `/advisories/[id]` | Advisory detayı, CVE'ler ve özet. |
 | `/cves`, `/cves/[cveId]` | CVE arama; CVE'nin geçtiği tüm advisory'ler. |
-| `/health` | Kaynak başına son çalıştırmalar; 30 sn'de bir tazelenir. |
+| `/health` | Kaynak başına son çalıştırmalar; 30 sn'de bir tazelenir. Girişliyken "Run all sources" ve kart başına "Run" ile crawl başlatılır, ilerleme canlı izlenir. |
 | `/sign-in`, `/enroll`, `/settings/keys` | Passkey girişi, kayıt bağlantısıyla anahtar ekleme, anahtar yönetimi. |
 
 ## Kontroller

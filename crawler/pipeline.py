@@ -67,3 +67,9 @@ def run_source(conn: sqlite3.Connection, source: Source) -> tuple[int, int]:
     except CrawlerError as exc:
         db.finish_run(conn, run_id, "error", error_message=str(exc))
         raise
+    except Exception as exc:
+        # Beklenmeyen hata yine traceback'le yükselir, ama çalıştırma "running" kalmasın:
+        # kalırsa kaynak 30 dakika boyunca (STALE_RUN_AGE) yeni çalıştırmaya kapanırdı.
+        # Web API'si uzun yaşayan bir süreç olduğundan bu, cron'dakinden daha önemli.
+        db.finish_run(conn, run_id, "error", error_message=f"Beklenmeyen hata: {exc!r}")
+        raise

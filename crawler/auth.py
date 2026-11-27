@@ -142,12 +142,21 @@ def _descriptor(cred: Credential) -> PublicKeyCredentialDescriptor:
     )
 
 
+@dataclass(frozen=True)
+class AuthGuards:
+    """Diğer rotaların kullanacağı bağımlılıklar (ör. crawl başlatma)."""
+
+    router: APIRouter
+    require_session: Callable[..., auth_store.Session]
+    check_origin: Callable[..., None]
+
+
 def create_auth_router(
     get_conn: Callable[[], Iterator[sqlite3.Connection]],
     settings: AuthSettings,
     challenges: ChallengeStore | None = None,
-) -> tuple[APIRouter, Callable[..., auth_store.Session]]:
-    """Kimlik doğrulama rotalarını ve korunan uç noktalar için `require_session`'ı döner."""
+) -> AuthGuards:
+    """Kimlik doğrulama rotalarını ve korunan uç noktalar için bağımlılıkları döner."""
     store = challenges or ChallengeStore()
     router = APIRouter(prefix="/api/auth", tags=["auth"])
     Conn = Annotated[sqlite3.Connection, Depends(get_conn)]
@@ -386,4 +395,4 @@ def create_auth_router(
         logger.info("Anahtar silindi: %d", credential_pk)
         return {"deleted": credential_pk, "signed_out": credential_pk == session.credential_id}
 
-    return router, require_session
+    return AuthGuards(router, require_session, check_origin)

@@ -53,12 +53,14 @@ uv run --group web uvicorn crawler.api:app --host 127.0.0.1 --port 8000
 | `GET /api/advisories/{id}` | One advisory, with its summary and CVEs. |
 | `GET /api/cves/{cve_id}` | The advisories that mention a CVE (case-insensitive). |
 | `GET /api/sources/health` | Each source's recent runs, last success time and consecutive failure count. |
+| `POST /api/crawls` `{"source": "cisa"}` | Starts a crawl in the background (empty body = all sources). **Needs a session and the app's Origin.** 409 if one is already running. |
+| `GET /api/crawls/current`, `GET /api/crawls/{id}` | Per-source progress of a job (queued / running / success / error / skipped). |
 
 Interactive docs: `http://127.0.0.1:8000/docs`. The Next.js front-end that uses this API lives in `web/`; see [web/README.md](web/README.md) to run it. Set `ADVCRAWLER_DB` to use another database file. The data endpoints cannot write to the database (`PRAGMA query_only`).
 
 ### Passkey sign-in
 
-Reading is open (to this machine only); managing keys, and later starting crawls, needs a sign-in with a passkey or security key. One user, one factor (possession).
+Reading is open (to this machine only); managing keys and starting crawls need a sign-in with a passkey or security key. Crawls started from the web run in the background, one job at a time, sources in order; if cron is already crawling a source, that source is skipped. One user, one factor (possession).
 
 ```bash
 uv run advcrawler-auth enroll        # single-use enrollment link (15 min): first key and lost-key recovery
@@ -123,6 +125,7 @@ crawler/
   auth.py          # passkey (WebAuthn) sign-in
   auth_store.py    # key, session and enrollment-token storage
   auth_cli.py      # advcrawler-auth (enrollment link, recovery)
+  crawl_jobs.py    # crawls started from the web (background, one job at a time)
   migrations.py    # schema migrations
   schema.sql       # table definitions
   http_client.py   # shared HTTP client (User-Agent)
