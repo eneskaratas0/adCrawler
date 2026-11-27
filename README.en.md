@@ -107,6 +107,7 @@ Details and open questions: [`docs/sources.md`](docs/sources.md).
 ```bash
 uv run --group dev pytest      # tests (no network needed, they run on fixtures)
 uv run --group dev ruff check .
+cd web && npm run test:e2e    # end-to-end browser tests (see web/README.md)
 ```
 
 ## Structure

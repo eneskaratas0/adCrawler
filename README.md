@@ -107,6 +107,7 @@ Ayrıntı ve açık sorular: [`docs/sources.md`](docs/sources.md).
 ```bash
 uv run --group dev pytest      # testler (ağ erişimi gerekmez, fixture'larla çalışır)
 uv run --group dev ruff check .
+cd web && npm run test:e2e    # uçtan uca tarayıcı testleri (bkz. web/README.md)
 ```
 
 ## Yapı

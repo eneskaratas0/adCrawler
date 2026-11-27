@@ -5,6 +5,9 @@ import type { NextConfig } from "next";
 const API_ORIGIN = process.env.ADVCRAWLER_API_ORIGIN ?? "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
+  // Uçtan uca testler kendi build'ini ayrı klasöre yazar (NEXT_DIST_DIR=.next-e2e): API adresi
+  // build'e gömüldüğünden, yereldeki .next'i test portuna bağlamasın.
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

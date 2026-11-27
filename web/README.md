@@ -35,5 +35,19 @@ npx tsc --noEmit      # önce bir kez `npx next typegen` (rota tipleri)
 npm run build
 ```
 
+### Uçtan uca testler (Playwright)
+
+```bash
+npx playwright install chromium   # bir kez
+npm run test:e2e                  # yerelde uv PATH'te değilse: E2E_UV="python -m uv" npm run test:e2e
+```
+
+`e2e/` altındaki testler kendi ortamını kurar: `tests/e2e_app.py` ile tohumlanmış geçici bir
+veritabanı, ağa çıkmayan sahte crawler'lı API (8100) ve ayrı klasöre (`.next-e2e`) derlenen
+production build (3100). Passkey girişi Chromium'un sanal güvenlik anahtarıyla, kayıt bağlantısı
+gerçek `advcrawler-auth enroll` ile alınır. Testler veritabanını paylaştığı için sırayla
+çalışır; dosya numaraları sırayı belirler (tarama → giriş → crawl). Her test konsol hatası ya da
+hydration uyuşmazlığında başarısız olur. Hata durumunda rapor: `npx playwright show-report`.
+
 `AGENTS.md`, `next dev` tarafından yazılır; Next.js 16 API'leri için `node_modules/next/dist/docs/`
 okunmalı.

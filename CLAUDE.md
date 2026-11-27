@@ -27,7 +27,7 @@ Akış: `cli.py` → `pipeline.run_source()` → `http_client.fetch_text()` → 
 - Beklenen hatalar `CrawlerError` alt tiplerine (`FetchError`, `ParseError`, `StorageError`) sarılır; beklenmeyenler traceback vermeli.
 - **Boş sonuç hatadır.** Feed/sayfa parse edilip 0 kayıt çıkıyorsa `ParseError` fırlatılır — sessiz veri kaybı, "yeni advisory yok" gibi görünen en tehlikeli hata.
 - Çıkış kodu: başarı 0, hata 1 (cron/CI yakalayabilsin). `--all`'da bir kaynağın hatası diğerlerini durdurmaz.
-- Testler ağ erişimi gerektirmez; `tests/fixtures/` altındaki gerçek feed/HTML snapshot'ları kullanılır.
+- Testler ağ erişimi gerektirmez; `tests/fixtures/` altındaki gerçek feed/HTML snapshot'ları kullanılır. Uçtan uca testler (`web/e2e/`) de ağa çıkmaz: `tests/e2e_app.py` tohum verisi ve sahte crawler sağlar; tohum değişirse `web/e2e/env.ts` içindeki `SEED` da güncellenir. Yeni ekran ya da akış eklenince `web/e2e/`'ye test eklenir.
 
 ## Komutlar
 ```bash
@@ -39,6 +39,7 @@ uv run --group dev ruff check .
 uv run --group web uvicorn crawler.api:app --host 127.0.0.1 --port 8000   # web API
 cd web && npm run dev                                                     # web arayüzü (http://localhost:3000)
 uv run advcrawler-auth enroll                                             # passkey kayıt bağlantısı
+cd web && npm run test:e2e                                                # uçtan uca testler (yerelde: E2E_UV="python -m uv")
 ```
 
 ## Geliştirme Süreci
