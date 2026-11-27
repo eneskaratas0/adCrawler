@@ -14,7 +14,9 @@ export default function CvesPage() {
           Find every collected advisory that mentions a CVE, across all sources.
         </p>
       </div>
-      <CveSearchForm />
+      <div className="rounded-lg border bg-card p-4 shadow-xs">
+        <CveSearchForm />
+      </div>
       <RecentCves />
     </div>
   );

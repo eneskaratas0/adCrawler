@@ -1,11 +1,12 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, SearchX, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { AdvisoryTable } from "@/components/advisory-table";
+import { SourceLabel } from "@/components/source-label";
 import { ErrorAlert, RowsSkeleton } from "@/components/query-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -120,8 +121,8 @@ export function AdvisoryBrowser() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_12rem_9.5rem_9.5rem_auto]">
-        <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+      <div className="grid grid-cols-2 gap-3 rounded-lg border bg-card p-3 shadow-xs lg:grid-cols-[minmax(0,1fr)_13rem_9.5rem_9.5rem_auto]">
+        <div className="col-span-2 space-y-1.5 lg:col-span-1">
           <Label htmlFor="q">Search</Label>
           <div className="relative">
             <Search
@@ -140,7 +141,7 @@ export function AdvisoryBrowser() {
             />
           </div>
         </div>
-        <div className="space-y-1.5">
+        <div className="col-span-2 space-y-1.5 sm:col-span-1">
           <Label>Source</Label>
           <Select
             items={sourceItems}
@@ -155,7 +156,7 @@ export function AdvisoryBrowser() {
             <SelectContent>
               {Object.entries(sourceItems).map(([value, label]) => (
                 <SelectItem key={value} value={value}>
-                  {label}
+                  {value === ALL_SOURCES ? label : <SourceLabel slug={value} name={label} />}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -181,7 +182,7 @@ export function AdvisoryBrowser() {
             onChange={(e) => update({ to: e.target.value })}
           />
         </div>
-        <div className="flex items-end">
+        <div className="flex items-end sm:col-span-1">
           <Button
             variant="ghost"
             disabled={!hasFilters}
@@ -234,7 +235,17 @@ export function AdvisoryBrowser() {
         <RowsSkeleton />
       ) : (
         <div className={isPlaceholderData ? "opacity-60 transition-opacity" : undefined}>
-          {data.items.length > 0 && <AdvisoryTable advisories={data.items} />}
+          {data.items.length > 0 && <AdvisoryTable advisories={data.items} query={filters.q} />}
+          {data.total === 0 && (
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed bg-card px-6 py-12 text-center">
+              <SearchX className="size-8 text-muted-foreground" aria-hidden />
+              <p className="font-medium">No advisories match these filters</p>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                Search matches whole words or word starts in titles and summaries, ignoring
+                accents. Try fewer words or a wider date range.
+              </p>
+            </div>
+          )}
           {pastEnd && (
             <Button variant="outline" onClick={() => update({ page: pageCount })}>
               Go to last page

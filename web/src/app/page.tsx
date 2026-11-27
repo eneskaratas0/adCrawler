@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { RowsSkeleton } from "@/components/query-state";
 
 import { AdvisoryBrowser } from "./advisory-browser";
+import { Overview } from "./overview";
 
 export default function Home() {
   return (
@@ -13,6 +14,10 @@ export default function Home() {
           Security advisories collected from national CERTs and vendor PSIRTs.
         </p>
       </div>
+      {/* Overview TanStack Query ile anlık zamanı okur; Suspense prerender dışında tutar. */}
+      <Suspense fallback={null}>
+        <Overview />
+      </Suspense>
       {/* useSearchParams: tarayıcıda URL'e göre render edilir. */}
       <Suspense fallback={<RowsSkeleton />}>
         <AdvisoryBrowser />

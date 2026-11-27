@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { CveBadges } from "@/components/advisory-table";
 import { ErrorAlert, RowsSkeleton } from "@/components/query-state";
+import { SourceLabel } from "@/components/source-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -35,10 +36,10 @@ export function AdvisoryDetailView({ id }: { id: string }) {
       ) : isPending ? (
         <RowsSkeleton rows={4} />
       ) : (
-        <article className="space-y-6">
-          <header className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">{data.source.name}</Badge>
+        <article className="space-y-5">
+          <header className="space-y-3 rounded-lg border bg-card p-5 shadow-xs">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <SourceLabel slug={data.source.slug} name={data.source.name} />
               {data.category && <Badge variant="outline">{data.category}</Badge>}
               {data.advisory_code && (
                 <Badge variant="outline" className="font-mono">
@@ -48,7 +49,6 @@ export function AdvisoryDetailView({ id }: { id: string }) {
             </div>
             <h1 className="text-2xl font-semibold tracking-tight text-balance">{data.title}</h1>
             <Button
-              variant="outline"
               size="sm"
               render={<a href={data.link} target="_blank" rel="noopener noreferrer" />}
               nativeButton={false}
@@ -58,29 +58,35 @@ export function AdvisoryDetailView({ id }: { id: string }) {
             </Button>
           </header>
 
-          <dl className="grid gap-4 text-sm sm:grid-cols-3">
-            <Fact label="Published">{localDateTime(data.published_at)}</Fact>
-            <Fact label="First seen by crawler">{localDateTime(data.first_seen)}</Fact>
-            <Fact label="Last seen in feed">{localDateTime(data.last_seen)}</Fact>
-          </dl>
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <section className="space-y-2 rounded-lg border bg-card p-5 shadow-xs">
+              <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                Summary
+              </h2>
+              {data.summary ? (
+                <p className="max-w-prose text-sm leading-relaxed whitespace-pre-line">
+                  {plainText(data.summary)}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">The feed gave no summary.</p>
+              )}
+            </section>
 
-          <Separator />
-
-          <section className="space-y-2">
-            <h2 className="text-sm font-medium">CVEs ({data.cves.length})</h2>
-            <CveBadges cves={data.cves} limit={Infinity} />
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="text-sm font-medium">Summary</h2>
-            {data.summary ? (
-              <p className="max-w-prose text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                {plainText(data.summary)}
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">The feed gave no summary.</p>
-            )}
-          </section>
+            <aside className="space-y-5 rounded-lg border bg-card p-5 shadow-xs">
+              <section className="space-y-2">
+                <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                  CVEs <span className="tabular-nums">({data.cves.length})</span>
+                </h2>
+                <CveBadges cves={data.cves} limit={Infinity} />
+              </section>
+              <Separator />
+              <dl className="space-y-3 text-sm">
+                <Fact label="Published">{localDateTime(data.published_at)}</Fact>
+                <Fact label="First seen by crawler">{localDateTime(data.first_seen)}</Fact>
+                <Fact label="Last seen in feed">{localDateTime(data.last_seen)}</Fact>
+              </dl>
+            </aside>
+          </div>
         </article>
       )}
     </div>
@@ -89,9 +95,9 @@ export function AdvisoryDetailView({ id }: { id: string }) {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="space-y-1">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium">{children}</dd>
+    <div className="space-y-0.5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="font-medium tabular-nums">{children}</dd>
     </div>
   );
 }

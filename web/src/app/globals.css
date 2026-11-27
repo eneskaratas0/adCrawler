@@ -49,75 +49,117 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * AdvCrawler teması: soğuk slate nötrler + tek bir teal vurgu. Yoğun veri ekranı için
+ * sayfa zemini kartlardan bir ton koyu (açık modda), böylece tablolar zeminden ayrılır.
+ *
+ * Kaynak renkleri (--source-1..7) dataviz referans kategorik paletinin ilk yedi slotu,
+ * SABİT sırada (sources.py sırası) — renk kaynağa aittir, sıralamaya değil. Doğrulama:
+ * validate_palette.js, açık #ffffff / koyu #171b23 yüzeyde: CVD ve normal görüş eşikleri
+ * geçer; açık modda 3 renk 3:1'in altında → renk her zaman kaynak adıyla birlikte gösterilir.
+ *
+ * Durum renkleri (--status-*) ayrılmıştır, seri rengi olarak kullanılmaz ve hep ikon +
+ * etiketle birlikte gelir (renk tek başına anlam taşımaz).
+ */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #f6f7f9;
+  --foreground: #121826;
+  --card: #ffffff;
+  --card-foreground: #121826;
+  --popover: #ffffff;
+  --popover-foreground: #121826;
+  --primary: #0e7490;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f5;
+  --secondary-foreground: #121826;
+  --muted: #eef1f5;
+  --muted-foreground: #5b6474;
+  --accent: #e6f3f6;
+  --accent-foreground: #0b4f61;
+  --destructive: #c0392f;
+  --border: #e2e6ec;
+  --input: #d6dce5;
+  --ring: #0e7490;
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --radius: 0.5rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #121826;
+  --sidebar-primary: #0e7490;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eef1f5;
+  --sidebar-accent-foreground: #121826;
+  --sidebar-border: #e2e6ec;
+  --sidebar-ring: #0e7490;
+
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-critical: #d03b3b;
+
+  --source-1: #2a78d6;
+  --source-2: #eb6834;
+  --source-3: #1baf7a;
+  --source-4: #eda100;
+  --source-5: #e87ba4;
+  --source-6: #008300;
+  --source-7: #6250d6;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: #0f1218;
+    --foreground: #e8ebf0;
+    --card: #171b23;
+    --card-foreground: #e8ebf0;
+    --popover: #1c212b;
+    --popover-foreground: #e8ebf0;
+    --primary: #2ec4d6;
+    --primary-foreground: #05252b;
+    --secondary: #222834;
+    --secondary-foreground: #e8ebf0;
+    --muted: #222834;
+    --muted-foreground: #9aa3b2;
+    --accent: #15343b;
+    --accent-foreground: #b9eef5;
+    --destructive: #ef6b6b;
+    --border: rgb(255 255 255 / 8%);
+    --input: rgb(255 255 255 / 13%);
+    --ring: #2ec4d6;
+    --chart-1: #3987e5;
+    --chart-2: #d95926;
+    --chart-3: #199e70;
+    --chart-4: #c98500;
+    --chart-5: #d55181;
+    --sidebar: #171b23;
+    --sidebar-foreground: #e8ebf0;
+    --sidebar-primary: #2ec4d6;
+    --sidebar-primary-foreground: #05252b;
+    --sidebar-accent: #222834;
+    --sidebar-accent-foreground: #e8ebf0;
+    --sidebar-border: rgb(255 255 255 / 8%);
+    --sidebar-ring: #2ec4d6;
+
+    --status-good: #0ca30c;
+    --status-warning: #fab219;
+    --status-critical: #e05252;
+
+    --source-1: #3987e5;
+    --source-2: #d95926;
+    --source-3: #199e70;
+    --source-4: #c98500;
+    --source-5: #d55181;
+    --source-6: #0ca30c;
+    --source-7: #9085e9;
   }
+}
+
+@theme inline {
+  --color-status-good: var(--status-good);
+  --color-status-warning: var(--status-warning);
+  --color-status-critical: var(--status-critical);
 }
 
 @layer base {
@@ -129,5 +171,16 @@
   }
   html {
     @apply font-sans;
+  }
+  /* Tıklanabilir her şey işaretçi göstersin (Tailwind 4 düğmelerde varsayılanı kaldırdı). */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="option"],
+  summary {
+    cursor: pointer;
+  }
+  /* Arama eşleşmesi vurgusu: sarı fosforlu yerine vurgu renginin hafif tonu. */
+  mark {
+    @apply rounded-[3px] bg-primary/15 px-0.5 text-inherit;
   }
 }
