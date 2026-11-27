@@ -29,3 +29,13 @@ strix-claude-code/
 .DS_Store
 .vscode/
 .idea/
+
+# Gizli bilgiler: ortam değişkenleri, anahtarlar, yerel ayarlar. Hiçbiri repoya girmemeli.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.claude/settings.local.json
