@@ -66,21 +66,32 @@ def connect(path: Path) -> sqlite3.Connection:
     return conn
 
 
-def connect_reader(path: Path) -> sqlite3.Connection:
-    """Web API için hafif, salt-okunur bağlantı.
+def _open_light(path: Path, *, read_only: bool) -> sqlite3.Connection:
+    """Web API için hafif bağlantı: şema kurulumu/migrasyon yapmaz.
 
-    Şema kurulumu/migrasyon yapmaz (her istekte çalışmasın diye); bunu uygulama açılışında
-    bir kez `connect()` yapar. `query_only` yanlışlıkla yazmayı engeller. FastAPI senkron
-    uç noktaları thread havuzunda çalıştırdığından bağlantı thread'e bağlı tutulmaz; her
-    bağlantı tek bir isteğe aittir.
+    Bunu uygulama açılışında bir kez `connect()` yapar; her istekte tekrar etmek gereksiz.
+    FastAPI senkron uç noktaları thread havuzunda çalıştırdığından bağlantı thread'e bağlı
+    tutulmaz; her bağlantı tek bir isteğe aittir.
     """
     try:
         conn = sqlite3.connect(path, timeout=BUSY_TIMEOUT_SECONDS, check_same_thread=False)
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA query_only = ON")
+        conn.execute("PRAGMA foreign_keys = ON")
+        if read_only:
+            conn.execute("PRAGMA query_only = ON")
         return conn
     except sqlite3.Error as exc:
         raise StorageError(f"{path} veritabanı açılamadı: {exc}") from exc
+
+
+def connect_reader(path: Path) -> sqlite3.Connection:
+    """Salt-okunur bağlantı; `query_only` yanlışlıkla yazmayı engeller."""
+    return _open_light(path, read_only=True)
+
+
+def connect_writer(path: Path) -> sqlite3.Connection:
+    """Yazabilen hafif bağlantı (oturum ve passkey kayıtları için)."""
+    return _open_light(path, read_only=False)
 
 
 def close_stale_runs(conn: sqlite3.Connection, older_than: timedelta = STALE_RUN_AGE) -> int:

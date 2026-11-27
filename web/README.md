@@ -10,10 +10,12 @@ görür, Next.js bu istekleri API'ye yönlendirir (`next.config.ts`).
 
 ```bash
 uv run --group web uvicorn crawler.api:app --host 127.0.0.1 --port 8000   # kök dizin
-npm run dev -- --hostname 127.0.0.1                                        # web/
+npm run dev                                                                # web/
 ```
 
-Arayüz: http://127.0.0.1:3000. API başka bir adresteyse `ADVCRAWLER_API_ORIGIN` ile verilir.
+Arayüz: **http://localhost:3000** — passkey girişi IP adresinde çalışmaz, `127.0.0.1` kullanmayın.
+API başka bir adresteyse `ADVCRAWLER_API_ORIGIN` ile verilir. İlk anahtar için kökte
+`uv run advcrawler-auth enroll` çalıştırıp yazdırdığı bağlantıyı açın.
 
 ## Ekranlar
 
@@ -23,6 +25,7 @@ Arayüz: http://127.0.0.1:3000. API başka bir adresteyse `ADVCRAWLER_API_ORIGIN
 | `/advisories/[id]` | Advisory detayı, CVE'ler ve özet. |
 | `/cves`, `/cves/[cveId]` | CVE arama; CVE'nin geçtiği tüm advisory'ler. |
 | `/health` | Kaynak başına son çalıştırmalar; 30 sn'de bir tazelenir. |
+| `/sign-in`, `/enroll`, `/settings/keys` | Passkey girişi, kayıt bağlantısıyla anahtar ekleme, anahtar yönetimi. |
 
 ## Kontroller
 

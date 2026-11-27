@@ -54,7 +54,23 @@ uv run --group web uvicorn crawler.api:app --host 127.0.0.1 --port 8000
 | `GET /api/cves/{cve_id}` | CVE'nin geçtiği advisory'ler (büyük/küçük harf duyarsız). |
 | `GET /api/sources/health` | Her kaynağın son çalıştırmaları, son başarı zamanı, ardışık hata sayısı. |
 
-Etkileşimli belge: `http://127.0.0.1:8000/docs`. Bu API'yi kullanan Next.js arayüzü `web/` altındadır; çalıştırma için [web/README.md](web/README.md). Veritabanı yolu `ADVCRAWLER_DB` ile değiştirilebilir. API veritabanına yazamaz (`PRAGMA query_only`).
+Etkileşimli belge: `http://127.0.0.1:8000/docs`. Bu API'yi kullanan Next.js arayüzü `web/` altındadır; çalıştırma için [web/README.md](web/README.md). Veritabanı yolu `ADVCRAWLER_DB` ile değiştirilebilir. Veri uç noktaları veritabanına yazamaz (`PRAGMA query_only`).
+
+### Passkey girişi
+
+Okuma herkese açık (yalnızca bu makine); anahtar yönetimi ve ileride crawl başlatma passkey/güvenlik anahtarıyla giriş ister. Tek kullanıcı, tek faktör (sahiplik).
+
+```bash
+uv run advcrawler-auth enroll        # tek kullanımlık kayıt bağlantısı (15 dk) — ilk anahtar ve kayıp anahtar kurtarma
+uv run advcrawler-auth list          # kayıtlı anahtarlar
+uv run advcrawler-auth revoke 3      # anahtarı sil (o anahtarla açılmış oturumlar da biter)
+uv run advcrawler-auth sign-out-all  # tüm oturumları kapat
+```
+
+- Passkey'ler alan adına bağlıdır: arayüzü **http://localhost:3000** adresinden açın (`127.0.0.1` ile çalışmaz).
+- Oturum çerezi HttpOnly + SameSite=Strict, 12 saat geçerli; veritabanında yalnızca belirtecin SHA-256 özeti saklanır. Durum değiştiren her istekte `Origin` başlığı doğrulanır.
+- Sunucuya geçişte `ADVCRAWLER_RP_ID` (alan adı) ve `ADVCRAWLER_ORIGIN` (`https://...`) ayarlanır; HTTPS'te çerezler `Secure` olur. Alan adı değişince anahtarlar yeniden kaydedilir.
+- Uç noktalar: `GET /api/auth/session`, `POST /api/auth/{register,login}/{options,verify}`, `POST /api/auth/logout`, `GET /api/auth/credentials`, `DELETE /api/auth/credentials/{id}`.
 
 ## Şema
 
@@ -104,6 +120,9 @@ crawler/
   db.py            # SQLite kalıcılık
   queries.py       # web API'nin salt-okunur sorguları
   api.py           # FastAPI uygulaması (web arayüzü için)
+  auth.py          # passkey (WebAuthn) girişi
+  auth_store.py    # anahtar, oturum ve kayıt belirteci kalıcılığı
+  auth_cli.py      # advcrawler-auth (kayıt bağlantısı, kurtarma)
   migrations.py    # şema migrasyonları
   schema.sql       # tablo tanımları
   http_client.py   # ortak HTTP client (User-Agent)

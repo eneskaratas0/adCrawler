@@ -2,14 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ButtonLink } from "@/components/button-link";
 import { CveBadges } from "@/components/advisory-table";
 import { ErrorAlert, RowsSkeleton } from "@/components/query-state";
 import { SourceLabel } from "@/components/source-label";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { advisoryQuery } from "@/lib/api";
 import { localDateTime } from "@/lib/format";
@@ -26,10 +25,10 @@ export function AdvisoryDetailView({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
-      <Button variant="ghost" size="sm" render={<Link href="/" />} nativeButton={false}>
+      <ButtonLink variant="ghost" size="sm" href="/">
         <ArrowLeft data-icon="inline-start" />
         All advisories
-      </Button>
+      </ButtonLink>
 
       {error ? (
         <ErrorAlert error={error} notFound={`There is no advisory with id ${id}.`} />
@@ -48,14 +47,10 @@ export function AdvisoryDetailView({ id }: { id: string }) {
               )}
             </div>
             <h1 className="text-2xl font-semibold tracking-tight text-balance">{data.title}</h1>
-            <Button
-              size="sm"
-              render={<a href={data.link} target="_blank" rel="noopener noreferrer" />}
-              nativeButton={false}
-            >
+            <ButtonLink size="sm" href={data.link} target="_blank" rel="noopener noreferrer">
               Read at {data.source.name}
               <ExternalLink data-icon="inline-end" />
-            </Button>
+            </ButtonLink>
           </header>
 
           <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">

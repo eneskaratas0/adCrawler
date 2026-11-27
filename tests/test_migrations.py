@@ -37,6 +37,9 @@ NEW_OBJECTS = [
     "advisories_fts_ad",
     "advisories_fts_au",
     "passkey_credentials",
+    "auth_sessions",
+    "idx_auth_sessions_credential",
+    "auth_enrollment_tokens",
 ]
 
 

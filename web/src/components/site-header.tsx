@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
+import { AuthStatus } from "@/components/auth-status";
 import { cn } from "@/lib/utils";
 
 const NAV: { href: string; label: string; icon: LucideIcon; match: (p: string) => boolean }[] = [
@@ -37,6 +38,12 @@ export function SiteHeader() {
             <ActiveNavLinks />
           </Suspense>
         </nav>
+        <div className="ml-auto shrink-0">
+          {/* TanStack Query anlık zamanı okur; Suspense prerender dışında tutar. */}
+          <Suspense fallback={null}>
+            <AuthStatus />
+          </Suspense>
+        </div>
       </div>
     </header>
   );

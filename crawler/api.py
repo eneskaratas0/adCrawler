@@ -1,10 +1,11 @@
-"""Web arayüzü için FastAPI uygulaması (şimdilik salt-okunur uç noktalar).
+"""Web arayüzü için FastAPI uygulaması: salt-okunur veri uç noktaları + passkey girişi.
 
 Çalıştırma (yalnızca bu makineden erişilebilir):
     uv run --group web uvicorn crawler.api:app --host 127.0.0.1 --port 8000
 
 Next.js `/api/*` isteklerini buraya yönlendirir; yollar bu yüzden `/api` önekiyle başlar.
-Veritabanı yolu `ADVCRAWLER_DB` ortam değişkeniyle değiştirilebilir.
+Veritabanı yolu `ADVCRAWLER_DB` ortam değişkeniyle değiştirilebilir. Passkey alan adı
+`ADVCRAWLER_RP_ID` ve `ADVCRAWLER_ORIGIN` ile (bkz. crawler/auth.py).
 """
 
 import logging
@@ -20,6 +21,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from crawler import db, queries
+from crawler.auth import AuthSettings, create_auth_router
 from crawler.cli import DB_PATH
 from crawler.errors import StorageError
 
@@ -28,8 +30,9 @@ logger = logging.getLogger(__name__)
 MAX_PAGE_SIZE = 100
 
 
-def create_app(db_path: Path | None = None) -> FastAPI:
+def create_app(db_path: Path | None = None, auth_settings: AuthSettings | None = None) -> FastAPI:
     path = db_path or Path(os.environ.get("ADVCRAWLER_DB", DB_PATH))
+    settings = auth_settings or AuthSettings.from_env()
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -47,7 +50,19 @@ def create_app(db_path: Path | None = None) -> FastAPI:
         finally:
             conn.close()
 
+    def get_writer() -> Iterator[sqlite3.Connection]:
+        conn = db.connect_writer(path)
+        try:
+            yield conn
+        finally:
+            conn.close()
+
     Conn = Annotated[sqlite3.Connection, Depends(get_conn)]
+
+    auth_router, require_session = create_auth_router(get_writer, settings)
+    app.include_router(auth_router)
+    # Adım 5'teki yazma uç noktaları (crawl başlatma) bunu bağımlılık olarak kullanacak.
+    app.state.require_session = require_session
 
     @app.exception_handler(StorageError)
     async def storage_error(_request: Request, exc: StorageError) -> JSONResponse:

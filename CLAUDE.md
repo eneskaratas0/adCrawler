@@ -18,6 +18,7 @@ Akış: `cli.py` → `pipeline.run_source()` → `http_client.fetch_text()` → 
 - **Tekilleştirme anahtarı `link`** (UNIQUE). Upsert'te `first_seen` korunur, `last_seen` güncellenir.
 - **Web API** (`api.py`) yalnızca HTTP katmanıdır; SQL `queries.py`'da durur. İstekler `db.connect_reader()` (salt-okunur) kullanır, şema/migrasyon yalnızca açılışta `db.connect()` ile yapılır.
 - **Web arayüzü** (`web/`, Next.js 16): veriyi yalnızca `/api/*` üzerinden alır (Next.js FastAPI'ye yönlendirir). Yanıt şemaları `web/src/lib/api.ts`'deki Zod şemalarıdır; `queries.py`'ın döndürdüğü alanlar değişirse orası da güncellenir. Next.js 16 API'leri eğitim verisinden farklı: kod yazmadan önce `web/node_modules/next/dist/docs/` okunur.
+- **Passkey girişi** (`auth.py` + `auth_store.py`): yazma/yönetim uç noktaları `require_session` bağımlılığıyla korunur, durum değiştiren her istek `Origin` kontrolünden geçer. Belirteçler veritabanına yalnızca SHA-256 özeti olarak yazılır. `auth_store.py` ve `auth_cli.py` stdlib dışında bağımlılık almaz (kurtarma CLI'ı web grubu olmadan çalışmalı; test bunu denetler). Arayüzde gezinme bağlantıları `ButtonLink` ile yazılır, Base UI `Button render={<Link/>}` ile değil (role="button" ekliyor).
 - **Şema değişikliği** `schema.sql` + `migrations.py`'a birlikte yazılır: yeni DB `schema.sql`'den kurulur, mevcut DB `PRAGMA user_version` migrasyonuyla yükseltilir. `MIGRATIONS` listesine yalnızca **sona** ekleme yapılır.
 
 ## Konvansiyonlar
@@ -35,7 +36,8 @@ uv run advcrawler --list-sources
 uv run --group dev pytest
 uv run --group dev ruff check .
 uv run --group web uvicorn crawler.api:app --host 127.0.0.1 --port 8000   # web API
-cd web && npm run dev -- --hostname 127.0.0.1                             # web arayüzü
+cd web && npm run dev                                                     # web arayüzü (http://localhost:3000)
+uv run advcrawler-auth enroll                                             # passkey kayıt bağlantısı
 ```
 
 ## Geliştirme Süreci

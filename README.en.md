@@ -54,7 +54,23 @@ uv run --group web uvicorn crawler.api:app --host 127.0.0.1 --port 8000
 | `GET /api/cves/{cve_id}` | The advisories that mention a CVE (case-insensitive). |
 | `GET /api/sources/health` | Each source's recent runs, last success time and consecutive failure count. |
 
-Interactive docs: `http://127.0.0.1:8000/docs`. The Next.js front-end that uses this API lives in `web/`; see [web/README.md](web/README.md) to run it. Set `ADVCRAWLER_DB` to use another database file. The API cannot write to the database (`PRAGMA query_only`).
+Interactive docs: `http://127.0.0.1:8000/docs`. The Next.js front-end that uses this API lives in `web/`; see [web/README.md](web/README.md) to run it. Set `ADVCRAWLER_DB` to use another database file. The data endpoints cannot write to the database (`PRAGMA query_only`).
+
+### Passkey sign-in
+
+Reading is open (to this machine only); managing keys, and later starting crawls, needs a sign-in with a passkey or security key. One user, one factor (possession).
+
+```bash
+uv run advcrawler-auth enroll        # single-use enrollment link (15 min): first key and lost-key recovery
+uv run advcrawler-auth list          # registered keys
+uv run advcrawler-auth revoke 3      # delete a key (its sessions end too)
+uv run advcrawler-auth sign-out-all  # end every session
+```
+
+- Passkeys are bound to a domain name: open the UI at **http://localhost:3000** (`127.0.0.1` does not work).
+- The session cookie is HttpOnly + SameSite=Strict and lasts 12 hours; the database stores only the token's SHA-256 hash. Every state-changing request has its `Origin` header checked.
+- On a server, set `ADVCRAWLER_RP_ID` (the domain) and `ADVCRAWLER_ORIGIN` (`https://...`); cookies become `Secure` over HTTPS. Changing the domain means registering keys again.
+- Endpoints: `GET /api/auth/session`, `POST /api/auth/{register,login}/{options,verify}`, `POST /api/auth/logout`, `GET /api/auth/credentials`, `DELETE /api/auth/credentials/{id}`.
 
 ## Schema
 
@@ -104,6 +120,9 @@ crawler/
   db.py            # SQLite persistence
   queries.py       # read-only queries behind the web API
   api.py           # FastAPI app (for the web front-end)
+  auth.py          # passkey (WebAuthn) sign-in
+  auth_store.py    # key, session and enrollment-token storage
+  auth_cli.py      # advcrawler-auth (enrollment link, recovery)
   migrations.py    # schema migrations
   schema.sql       # table definitions
   http_client.py   # shared HTTP client (User-Agent)

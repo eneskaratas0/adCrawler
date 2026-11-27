@@ -9,11 +9,13 @@ dependencies = [
 
 [project.scripts]
 advcrawler = "crawler.cli:main"
+advcrawler-auth = "crawler.auth_cli:main"
 
 [dependency-groups]
 web = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
+    "webauthn>=3.0",
 ]
 dev = [
     "pytest>=8.0",

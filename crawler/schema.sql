@@ -98,3 +98,26 @@ CREATE TABLE IF NOT EXISTS passkey_credentials (
     created_at    TEXT NOT NULL,
     last_used_at  TEXT
 );
+
+-- Web oturumları. Çerezde rastgele bir belirteç durur; burada yalnızca SHA-256 özeti
+-- saklanır (veritabanı sızarsa oturumlar çalınamaz). Anahtar silinince oturumları da biter.
+-- migrations.AUTH_TABLES ile aynı olmalı.
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    id            INTEGER PRIMARY KEY,
+    token_hash    BLOB NOT NULL UNIQUE,
+    credential_id INTEGER NOT NULL REFERENCES passkey_credentials(id) ON DELETE CASCADE,
+    created_at    TEXT NOT NULL,
+    expires_at    TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_credential ON auth_sessions(credential_id);
+
+-- Tek kullanımlık anahtar kayıt bağlantıları (`advcrawler-auth enroll`). İlk anahtarı
+-- eklemenin ve anahtar kaybında kurtarmanın tek yolu: bu makinede terminal erişimi ister.
+CREATE TABLE IF NOT EXISTS auth_enrollment_tokens (
+    id         INTEGER PRIMARY KEY,
+    token_hash BLOB NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at    TEXT
+);

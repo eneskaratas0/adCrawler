@@ -119,12 +119,43 @@ CREATE TABLE IF NOT EXISTS passkey_credentials (
 """
 
 
+# schema.sql'deki auth_sessions / auth_enrollment_tokens tanımlarıyla birebir aynı olmalı.
+AUTH_TABLES = [
+    """
+CREATE TABLE IF NOT EXISTS auth_sessions (
+    id            INTEGER PRIMARY KEY,
+    token_hash    BLOB NOT NULL UNIQUE,
+    credential_id INTEGER NOT NULL REFERENCES passkey_credentials(id) ON DELETE CASCADE,
+    created_at    TEXT NOT NULL,
+    expires_at    TEXT NOT NULL
+)
+""",
+    "CREATE INDEX IF NOT EXISTS idx_auth_sessions_credential ON auth_sessions(credential_id)",
+    """
+CREATE TABLE IF NOT EXISTS auth_enrollment_tokens (
+    id         INTEGER PRIMARY KEY,
+    token_hash BLOB NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at    TEXT
+)
+""",
+]
+
+
+def _add_auth_tables(conn: sqlite3.Connection) -> None:
+    """Passkey girişi için oturumlar ve tek kullanımlık kayıt belirteçleri."""
+    for statement in AUTH_TABLES:
+        conn.execute(statement)
+
+
 # Sıra önemli: indeks = uygulanacak user_version. Asla araya ekleme yapma.
 MIGRATIONS = [
     _add_summary_column,
     _allow_interrupted_status,
     _add_fulltext_search,
     _add_passkey_credentials,
+    _add_auth_tables,
 ]
 
 
