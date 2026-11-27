@@ -54,7 +54,7 @@ uv run --group web uvicorn crawler.api:app --host 127.0.0.1 --port 8000
 | `GET /api/cves/{cve_id}` | CVE'nin geçtiği advisory'ler (büyük/küçük harf duyarsız). |
 | `GET /api/sources/health` | Her kaynağın son çalıştırmaları, son başarı zamanı, ardışık hata sayısı. |
 
-Etkileşimli belge: `http://127.0.0.1:8000/docs`. Veritabanı yolu `ADVCRAWLER_DB` ile değiştirilebilir. API veritabanına yazamaz (`PRAGMA query_only`).
+Etkileşimli belge: `http://127.0.0.1:8000/docs`. Bu API'yi kullanan Next.js arayüzü `web/` altındadır; çalıştırma için [web/README.md](web/README.md). Veritabanı yolu `ADVCRAWLER_DB` ile değiştirilebilir. API veritabanına yazamaz (`PRAGMA query_only`).
 
 ## Şema
 
@@ -111,4 +111,5 @@ crawler/
 tests/             # fixture'lar gerçek feed/HTML snapshot'ları
 data/              # SQLite dosyası (git'e dahil değil)
 docs/sources.md    # kaynak araştırması
+web/               # Next.js arayüzü (web/README.md)
 ```

@@ -54,7 +54,7 @@ uv run --group web uvicorn crawler.api:app --host 127.0.0.1 --port 8000
 | `GET /api/cves/{cve_id}` | The advisories that mention a CVE (case-insensitive). |
 | `GET /api/sources/health` | Each source's recent runs, last success time and consecutive failure count. |
 
-Interactive docs: `http://127.0.0.1:8000/docs`. Set `ADVCRAWLER_DB` to use another database file. The API cannot write to the database (`PRAGMA query_only`).
+Interactive docs: `http://127.0.0.1:8000/docs`. The Next.js front-end that uses this API lives in `web/`; see [web/README.md](web/README.md) to run it. Set `ADVCRAWLER_DB` to use another database file. The API cannot write to the database (`PRAGMA query_only`).
 
 ## Schema
 
@@ -111,4 +111,5 @@ crawler/
 tests/             # fixtures are real feed/HTML snapshots
 data/              # SQLite file (not tracked in git)
 docs/sources.md    # source research
+web/               # Next.js front-end (web/README.md)
 ```
