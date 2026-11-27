@@ -74,7 +74,7 @@ test.describe("advisory list", () => {
 });
 
 test.describe("advisory detail", () => {
-  test("shows the summary as plain text and links back", async ({ page }) => {
+  test("shows the summary with its structure, safely, and links back", async ({ page }) => {
     let dialog = false;
     page.on("dialog", (d) => {
       dialog = true;
@@ -84,8 +84,23 @@ test.describe("advisory detail", () => {
     await page.getByRole("link", { name: "CISA (ABD) advisory 00" }).click();
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("CISA (ABD) advisory 00");
-    // Feed özetindeki HTML çalıştırılmaz, metne çevrilir.
-    await expect(page.getByText("CISA added two vulnerabilities.")).toBeVisible();
+    // Feed özetindeki HTML çalıştırılmaz; izinli yapı (liste, tablo, bağlantı) korunur.
+    const summary = page.locator("section", { has: page.getByRole("heading", { name: "Summary" }) });
+    await expect(summary.getByText("CISA added two vulnerabilities.")).toBeVisible();
+    await expect(summary.getByRole("heading", { name: "Affected" })).toBeVisible();
+    await expect(summary.getByRole("listitem")).toHaveText(["Product A <=1.2", "Product B"]);
+    await expect(summary.getByRole("cell", { name: "Acme" })).toBeVisible();
+    const vendorLink = summary.getByRole("link", { name: "Vendor advisory" });
+    await expect(vendorLink).toHaveAttribute("href", "https://example.com/advisory");
+    await expect(vendorLink).toHaveAttribute("target", "_blank");
+    await expect(vendorLink).toHaveAttribute("rel", "noopener noreferrer");
+    // Kaynak sitenin betiğine bağlı düğmeler (javascript:, "#") metinleriyle birlikte atılır.
+    await expect(summary.getByText("Bad link")).toHaveCount(0);
+    await expect(summary.getByText("Read More")).toHaveCount(0);
+    await expect(summary.locator("img, script")).toHaveCount(0);
+    // İki kez kaçırılmış satır sonu metin olarak görünmez, satır sonu olur.
+    await expect(summary).not.toContainText("<br");
+    await expect(summary.getByText(/Fixed in: 1\.3/)).toBeVisible();
     expect(dialog).toBe(false);
     // Düğme görünümlü gezinme gerçek bir bağlantıdır (role=button değil).
     await expect(page.getByRole("link", { name: "All advisories" })).toBeVisible();

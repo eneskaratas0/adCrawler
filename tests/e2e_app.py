@@ -29,6 +29,18 @@ ADVISORIES_PER_SOURCE = 12  # 7 kaynak x 12 = 84 kayıt -> iki sayfa (50'lik)
 # CERT-FR Linux çekirdeği advisory'leri binlerce CVE listeler; detay sayfası bunu sınırlamalı.
 MANY_CVES_TITLE = "Linux kernel update (e2e)"
 MANY_CVES = 300
+# Feed özetlerinde görülen biçimler: yapı (liste, tablo, bağlantı) korunmalı; Cisco'nun iki kez
+# kaçırdığı satır sonu ("&lt;br/&gt;") metin olarak görünmemeli; çalıştırılabilir içerik düşmeli.
+RICH_SUMMARY = (
+    "<p>CISA added <b>two</b> vulnerabilities.</p><script>alert(1)</script>"
+    "<h2>Affected</h2>\n<ul>\n<li>Product A &lt;=1.2</li>\n<li>Product B</li>\n</ul>\n"
+    "<table>\n<thead>\n<tr><th>CVSS</th><th>Vendor</th></tr>\n</thead>\n"
+    "<tbody>\n<tr><td>9.8</td><td>Acme</td></tr>\n</tbody>\n</table>\n"
+    '<p><a href="https://example.com/advisory">Vendor advisory</a> '
+    '<a href="javascript:alert(2)">Bad link</a> <a href="#">Read More</a></p>'
+    '<img src="https://tracker.example/pixel.gif" onerror="alert(3)">'
+    "Severity: High &lt;br/&gt;Fixed in: 1.3"
+)
 
 
 def _records(source: Source, base: datetime) -> list[dict]:
@@ -49,7 +61,7 @@ def _records(source: Source, base: datetime) -> list[dict]:
             title = MANY_CVES_TITLE
             cves += [f"CVE-2026-{80000 + n}" for n in range(MANY_CVES)]
         if source.slug == "cisa" and i == 0:
-            summary = "<p>CISA added <b>two</b> vulnerabilities.</p><script>alert(1)</script>"
+            summary = RICH_SUMMARY
         records.append(
             {
                 "link": f"https://{sorted(source.allowed_hosts)[0]}/e2e/{source.slug}/{i}",

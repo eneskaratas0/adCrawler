@@ -7,19 +7,13 @@ import { type ReactNode, useState } from "react";
 import { ButtonLink } from "@/components/button-link";
 import { CveBadges } from "@/components/advisory-table";
 import { ErrorAlert, RowsSkeleton } from "@/components/query-state";
+import { RichSummary } from "@/components/rich-summary";
 import { SourceLabel } from "@/components/source-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { advisoryQuery } from "@/lib/api";
 import { localDateTime } from "@/lib/format";
-
-/** Feed özetleri HTML içerebilir; HTML olarak basılmaz, düz metne çevrilir (XSS yok). */
-function plainText(html: string): string {
-  if (typeof DOMParser === "undefined") return html;
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  return (doc.body.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim();
-}
 
 export function AdvisoryDetailView({ id }: { id: string }) {
   const { data, error, isPending } = useQuery(advisoryQuery(id));
@@ -60,9 +54,7 @@ export function AdvisoryDetailView({ id }: { id: string }) {
                 Summary
               </h2>
               {data.summary ? (
-                <p className="max-w-prose text-sm leading-relaxed whitespace-pre-line">
-                  {plainText(data.summary)}
-                </p>
+                <RichSummary summary={data.summary} />
               ) : (
                 <p className="text-sm text-muted-foreground">The feed gave no summary.</p>
               )}

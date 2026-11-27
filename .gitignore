@@ -39,3 +39,7 @@ strix-claude-code/
 *.p12
 *.pfx
 .claude/settings.local.json
+
+# Playwright CLI oturumu ve ekran görüntüleri (yerel çıktı)
+.playwright-cli/
+output/
